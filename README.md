@@ -1,4 +1,4 @@
-# guldenish. V1.4.1
+# guldenish. V1.4.2
 
 iPhone PWA, V1.3 görsel tasarımı ve beş kişilik korunur. Uygulama içi sohbet, fotoğraf seçme ve yazılı analiz için arayüz hazır. Gerçek yanıtların çalışması için bir defalık güvenli sunucu kurulumu gerekir. Kurulum yokken mesaj gönderilemez; alternatif ChatGPT bağlantısı açıkça gösterilir.
 
@@ -6,7 +6,7 @@ iPhone PWA, V1.3 görsel tasarımı ve beş kişilik korunur. Uygulama içi sohb
 GitHub Pages yalnızca statik dosya yayınlar. API anahtarını asla GitHub, site, sohbet veya tarayıcı ayarlarına ekleme.
 1. Cloudflare hesabında Workers & Pages üzerinden bu deponun backend dizinini çalışan Worker olarak deploy et (veya `cd backend && npx wrangler deploy`). Wrangler yapılandırması SQLite Durable Object kullanım sayacını oluşturur.
 2. Worker Secrets alanına `OPENAI_API_KEY` (yalnızca guldenish (eski adı Güldeninnggg) OpenAI projesine ait anahtar) ve `ACCESS_CODE` (en az 24 karakter, tercihen parola yöneticisiyle oluşturulmuş 32+ rastgele karakter) ekle. Wrangler alternatifi: `npx wrangler secret put OPENAI_API_KEY` ve `npx wrangler secret put ACCESS_CODE`. Model varsayılanı gpt-6.1-terra; proje erişimini kontrol et. Gizli değerler hiçbir zaman depoya commit edilmez.
-3. Worker adresini `CHAT_DEFAULT_ENDPOINT` değerine ekle veya uygulamada Ayarlar → Gelişmiş bağlantı ayarları alanına gir. Sadece HTTPS workers.dev adresi kabul edilir. Gülden sohbet ekranında kişisel erişim kodunu girer (API anahtarı değil). Aynı tarayıcı oturumunda kod hatırlanır.
+3. Worker adresini `CHAT_DEFAULT_ENDPOINT` değerine ekle veya uygulamada Ayarlar → Gelişmiş bağlantı ayarları alanına gir. Sadece HTTPS workers.dev adresi kabul edilir. Gülden sohbet ekranında kişisel erişim kodunu girer (API anahtarı değil). Aynı tarayıcı oturumunda kod hatırlanır; kullanıcı kendi özel cihazında hatırlamayı seçerse yerel olarak saklanır. Ayarlardan unutulabilir.
 4. Metin, fotoğraf, hatalı kod, bağlantı kaybı ve iPhone ana ekran kurulumunu test et.
 
 ## Güvenlik ve sınırlar
@@ -17,3 +17,5 @@ GitHub Pages yalnızca statik dosya yayınlar. API anahtarını asla GitHub, sit
 - Önceki V1.3 commit'i: 9fd56ed5f99d7f28ade9eae3fd954e5a92b0b37f.
 
 Marka adı Instagram @guldenish ile uyumlu olarak güncellendi. Mevcut GitHub Pages bağlantısı korunur.
+
+Sunucu adresi: https://guldenish-api.mehmet-440.workers.dev (V1.4.2). Canlı API yanıtı kullanıcı erişim koduyla doğrulanmalıdır.

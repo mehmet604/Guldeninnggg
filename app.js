@@ -9,7 +9,7 @@ function go(page){window.scrollTo(0,0);screen.replaceChildren();if(page==='home'
 function choose(i){settings.teacher=i;save();const t=teachers[i],p=panel(t[0]);p.append(el('p',t[2]),el('h3',t[3]));t[4].forEach(a=>p.append(btn(a,()=>followup(i,a))));p.append(btn('Serbest sohbet',()=>prepare('Benimle kendi tarzında seramik sohbeti başlat.'),'primary'))}
 function followup(i,a){const t=teachers[i],p=panel(t[0]);const lines=['Pekâlâ! Çamur hazırsa bahanemiz kalmadı. 😏 Bugün neye girişiyoruz?','Güzel. Kendine uygun bir tempoda ilerleyelim. Ne yapmak istersin?','Harika! Şimdi bu fikri alışılmışın dışına taşıyalım. Hangi formu seçelim?','Hedef belli. Şimdi çalışacağımız formu seçelim.','Bu yaklaşımı bir esere dönüştürelim. Hangi form anlatımına uygun?'];p.append(el('p',lines[i]));const options=[['Sıra dışı bir vazo','Modern bir heykel','Dekoratif obje','Beni şaşırt'],['Küçük bir kase','Basit bir vazo','Mevcut eserim','Sen öner'],['Organik heykel','Asimetrik vazo','Dokulu obje','Deneysel form'],['Vazo','Kase','Teknik alıştırma','Mevcut eserim'],['Heykelsi vazo','Soyut obje','Mevcut eserim','Sen öner']];options[i].forEach(x=>p.append(btn(x,()=>prepare(t[3]+' Cevabım: '+a+'. Çalışma tercihim: '+x+'. Kendi üslubunla devam et.'))));p.append(btn('Hocamla şimdi konuş',()=>prepare(t[3]+' Cevabım: '+a+'. Bana kendi üslubunla bir sonraki soruyu sor.'),'primary'),btn('‹ Hoca seçimine dön',()=>go('teachers'),'secondary'))}
 
-const CHAT_DEFAULT_ENDPOINT = ''; // Set to the deployed Worker HTTPS base URL.
+const CHAT_DEFAULT_ENDPOINT = 'https://guldenish-api.mehmet-440.workers.dev';
 let chatSession=null;
 let selectedPhoto=null;
 function workerURL(value){
@@ -18,13 +18,14 @@ function workerURL(value){
   return u.origin;
 }
 function chatEndpoint(){try{return workerURL(settings.endpoint||CHAT_DEFAULT_ENDPOINT)}catch{return ''}}
-function readCode(){try{return sessionStorage.getItem('gulden-access')||''}catch{return ''}}
-function writeCode(code){try{if(code)sessionStorage.setItem('gulden-access',code);else sessionStorage.removeItem('gulden-access')}catch{}}
+function readCode(){try{return sessionStorage.getItem('gulden-access')||localStorage.getItem('gulden-remembered-access')||''}catch{return ''}}
+function rememberedCode(){try{return !!localStorage.getItem('gulden-remembered-access')}catch{return false}}
+function writeCode(code,remember=false){try{if(code){sessionStorage.setItem('gulden-access',code);if(remember)localStorage.setItem('gulden-remembered-access',code);else localStorage.removeItem('gulden-remembered-access')}else{sessionStorage.removeItem('gulden-access');localStorage.removeItem('gulden-remembered-access')}}catch{}}
 function connectionSettings(p){
   p.append(el('h3','Sohbet bağlantısı'),el('p',chatEndpoint()?'Sunucu adresi ayarlı. Sohbet sırasında kişisel erişim kodunu gir.':'AI bağlantısı henüz etkin değil. Bu ayar kurulum sırasında tamamlanacak.','muted'));
   const d=el('details'),s=el('summary','Gelişmiş bağlantı ayarları'),u=el('input'),status=el('p','','muted');
   u.type='url';u.placeholder='https://…workers.dev';u.value=settings.endpoint||CHAT_DEFAULT_ENDPOINT;u.setAttribute('aria-label','Sohbet sunucu adresi');
-  d.append(s,u,btn('Sunucu adresini kaydet',()=>{try{settings.endpoint=u.value.trim()?workerURL(u.value.trim()):'';writeCode('');save();status.textContent='Kaydedildi.'}catch(e){status.textContent=e.message}}),btn('Bu oturumun erişim kodunu unut',()=>{writeCode('');status.textContent='Erişim kodu silindi.'}),status);
+  d.append(s,u,btn('Sunucu adresini kaydet',()=>{try{settings.endpoint=u.value.trim()?workerURL(u.value.trim()):'';writeCode('');save();status.textContent='Kaydedildi.'}catch(e){status.textContent=e.message}}),btn('Bu cihazın erişim kodunu unut',()=>{writeCode('');status.textContent='Erişim kodu silindi.'}),status);
   p.append(d);
 }
 function prepare(prompt){chatSession={teacher:settings.teacher,messages:[],draft:prompt||'',photo:selectedPhoto,busy:false};selectedPhoto=null;renderChat()}
@@ -55,7 +56,7 @@ function renderChat(){
   const send=el('button',s.busy?'Hocan düşünüyor…':'Gönder','primary');send.type='submit';send.disabled=s.busy||!endpoint;
   file.onchange=async()=>{if(!file.files[0])return;send.disabled=true;try{s.photo=await resizePhoto(file.files[0]);paintPhoto();status.textContent='Fotoğraf hazır; yalnızca Gönder’e basınca AI servisine iletilecek.'}catch(e){status.textContent=e.message}finally{send.disabled=s.busy||!endpoint;file.value=''}};
   const access=el('input');access.type='password';access.autocomplete='off';access.placeholder='Kişisel erişim kodu';access.setAttribute('aria-label','Kişisel erişim kodu');access.value=readCode();
-  if(endpoint&&!access.value)form.append(el('p','İlk kullanımda kişisel erişim kodunu gir.','muted'));if(endpoint)form.append(access);
+  if(endpoint&&!access.value)form.append(el('p','İlk kullanımda kişisel erişim kodunu gir.','muted'));if(endpoint)form.append(access);const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';if(endpoint)form.append(rememberLabel);
   form.append(draft,attachment,file,fileLabel,send,status);p.append(form);
   p.append(el('p','Mesaj ve seçilen fotoğraf yalnızca gönderdiğinde AI servisine iletilir. Sohbet geçmişi bu oturumun belleğinde kalır; arşivlenmez.','muted'),btn('Yeni sohbet',()=>{chatSession=null;prepare('')},'secondary'));
   if(!endpoint){status.textContent='Gerçek AI yanıtları için güvenli sunucu kurulumu gerekli. Henüz mesaj gönderilemez.';fallbackChat(s.draft,p)}
@@ -67,7 +68,7 @@ function renderChat(){
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),m]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code);s.messages.push(m,{role:'assistant',text:data.reply});s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+code},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.messages.push(m,{role:'assistant',text:data.reply});s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:'nearest',behavior:'smooth'})}}
     catch(err){if(reservedAuthError(err))writeCode('');status.textContent=err.name==='AbortError'?'Yanıt zaman aşımına uğradı. Tekrar deneyebilirsin.':(err.message==='Failed to fetch'?'Sunucuya bağlanılamadı. İnternet ve bağlantı ayarlarını kontrol et.':err.message)}
     finally{clearTimeout(timer);s.busy=false;send.disabled=false;draft.disabled=false;file.disabled=false;remove.disabled=false;access.disabled=false;send.textContent='Gönder'}
   };
