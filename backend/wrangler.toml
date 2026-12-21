@@ -1,0 +1,14 @@
+name = "guldeninnggg-api"
+main = "worker.mjs"
+compatibility_date = "2026-12-01"
+workers_dev = true
+[vars]
+OPENAI_MODEL = "gpt-6.1-terra"
+[[durable_objects.bindings]]
+name = "USAGE_GATE"
+class_name = "UsageGate"
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["UsageGate"]
+[observability]
+enabled = false
