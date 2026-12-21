@@ -48,9 +48,10 @@ export default {async fetch(req,env){
   if(url.pathname!=='/chat')return error('Bulunamadı.',404);
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return error('Yalnızca POST.',405);
-  if(!env.OPENAI_API_KEY||!env.ACCESS_CODE||env.ACCESS_CODE.length<24||!env.USAGE_GATE)return error('AI bağlantısı henüz yapılandırılmadı.',503);
+  if(!env.OPENAI_API_KEY||!env.ACCESS_CODE||env.ACCESS_CODE.trim().length<24||!env.USAGE_GATE)return error('AI bağlantısı henüz yapılandırılmadı.',503);
   const auth=req.headers.get('Authorization')||'';
-  if(auth.length>300||!auth.startsWith('Bearer ')||!await equals(auth.slice(7),env.ACCESS_CODE))return error('Erişim kodu geçersiz.',401);
+  let candidate='';try{if(auth.length>500)throw Error();if(auth.startsWith('Gulden '))candidate=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(auth.slice(7)),c=>c.charCodeAt(0)));else if(auth.startsWith('Bearer '))candidate=auth.slice(7);else throw Error()}catch{return error('Erişim kodu geçersiz.',401)}
+  if(!await equals(candidate.trim(),env.ACCESS_CODE.trim()))return error('Erişim kodu geçersiz.',401);
   if(!req.headers.get('Content-Type')?.startsWith('application/json'))return error('Geçersiz içerik türü.',415);
   let normalized;try{normalized=normalize(await limitedBody(req))}catch(e){return error('Mesaj veya fotoğraf sınırı aşıldı ya da geçersiz veri gönderildi.',400)}
   try{
