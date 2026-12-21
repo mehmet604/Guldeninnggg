@@ -45,7 +45,7 @@ function renderChat(){
   const endpoint=chatEndpoint(),status=el('p','','muted');status.setAttribute('role','status');
   p.append(el('p',endpoint?'Seramik sohbeti':'Sohbet ekranı hazır · AI bağlantısı bekleniyor','chat-state'));
   const log=el('div','','chat-log');log.setAttribute('role','log');log.setAttribute('aria-label','Sohbet mesajları');
-  const bubble=(role,body,photo)=>{const b=el('div','','bubble '+role);b.append(el('small',role==='user'?'Sen':t[0]),el('div',body));if(photo){const img=el('img','','chat-photo');img.src=photo;img.alt='Gönderilen eser';b.append(img)}log.append(b)};
+  const bubble=(role,body,photo)=>{const b=el('div','','bubble '+role);const bodyEl=el('div');const parts=String(body).split(/(\*\*[^*\n]+\*\*)/g);parts.forEach(part=>{if(part.startsWith('**')&&part.endsWith('**')&&part.length>4)bodyEl.append(el('strong',part.slice(2,-2)));else bodyEl.append(document.createTextNode(part))});b.append(el('small',role==='user'?'Sen':t[0]),bodyEl);if(photo){const img=el('img','','chat-photo');img.src=photo;img.alt='Gönderilen eser';b.append(img)}log.append(b)};
   if(!s.messages.length)bubble('assistant',t[2]);s.messages.forEach(m=>bubble(m.role,m.text,m.image));
   p.append(log);
   const form=el('form','','chat-form'),draft=el('textarea');draft.rows=3;draft.maxLength=3000;draft.placeholder='Hocana bir şey sor…';draft.value=s.draft;draft.setAttribute('aria-label','Mesajın');draft.oninput=()=>s.draft=draft.value;
@@ -56,14 +56,15 @@ function renderChat(){
   const send=el('button',s.busy?'Hocan düşünüyor…':'Gönder','primary');send.type='submit';send.disabled=s.busy||!endpoint;
   file.onchange=async()=>{if(!file.files[0])return;send.disabled=true;try{s.photo=await resizePhoto(file.files[0]);paintPhoto();status.textContent='Fotoğraf hazır; yalnızca Gönder’e basınca AI servisine iletilecek.'}catch(e){status.textContent=e.message}finally{send.disabled=s.busy||!endpoint;file.value=''}};
   const access=el('input');access.type='password';access.autocomplete='off';access.placeholder='Kişisel erişim kodu';access.setAttribute('aria-label','Kişisel erişim kodu');access.value=readCode();
-  if(endpoint&&!access.value)form.append(el('p','İlk kullanımda kişisel erişim kodunu gir.','muted'));if(endpoint){form.append(access);const reveal=el('input');reveal.type='checkbox';reveal.onchange=()=>{access.type=reveal.checked?'text':'password'};const revealLabel=el('label',' Şifremi göster');revealLabel.prepend(reveal);revealLabel.className='muted';form.append(revealLabel)}const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';if(endpoint)form.append(rememberLabel);
+  const codePanel=el('details');codePanel.className='code-panel';const codeSummary=el('summary',access.value?'🔒 Giriş kodunu değiştir':'🔒 Kişisel erişim kodunu gir');codePanel.append(codeSummary,access);const reveal=el('input');reveal.type='checkbox';reveal.onchange=()=>{access.type=reveal.checked?'text':'password'};const revealLabel=el('label',' Şifremi göster');revealLabel.prepend(reveal);revealLabel.className='muted';codePanel.append(revealLabel);const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';codePanel.append(rememberLabel);if(endpoint){form.append(codePanel);codePanel.open=!access.value;}
+  
   form.append(draft,attachment,file,fileLabel,send,status);p.append(form);
   p.append(el('p','Mesaj ve seçilen fotoğraf yalnızca gönderdiğinde AI servisine iletilir. Sohbet geçmişi bu oturumun belleğinde kalır; arşivlenmez.','muted'),btn('Yeni sohbet',()=>{chatSession=null;prepare('')},'secondary'));
   if(!endpoint){status.textContent='Gerçek AI yanıtları için güvenli sunucu kurulumu gerekli. Henüz mesaj gönderilemez.';fallbackChat(s.draft,p)}
   form.onsubmit=async e=>{
     e.preventDefault();if(s.busy||!endpoint)return;
     const message=draft.value.trim()||(s.photo?'Eserimi değerlendir.':'');if(!message)return;
-    const code=access.value.trim();if(code.length<24){status.textContent='Cloudflare’da yazdığın en az 24 karakterli kişisel şifreyi gir.';return}
+    const code=access.value.trim();if(code.length<24){codePanel.open=true;}if(code.length<24){status.textContent='Cloudflare’da yazdığın en az 24 karakterli kişisel şifreyi gir.';return}
     const m={role:'user',text:message,...(s.photo?{image:s.photo}:{})};
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),m]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
