@@ -1,0 +1,74 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {DatabaseSync} from 'node:sqlite';
+import worker,{UsageGate} from './worker.mjs';
+const code='ü'.repeat(26),auth='Gulden '+Buffer.from(code).toString('base64');
+const origin='https://mehmet604.github.io';
+const data={mood:'Doğa',level:'orta',detail:'Yaprak vazo'};
+function setup(){
+ const gates=new Map();
+ const env={ACCESS_CODE:code,OPENAI_API_KEY:'fake-only',USAGE_GATE:{idFromName:x=>x,get(name){
+ if(!gates.has(name)){
+ const db=new DatabaseSync(':memory:');
+ const gate=new UsageGate({storage:{sql:{exec(q,...args){const rows=db.prepare(q).all(...args);return {toArray:()=>rows}}}}});
+ gates.set(name,{fetch:url=>gate.fetch(new Request(url)),db});
+ }
+ return gates.get(name);
+ }}};
+ const send=(body=data,path='/image',headers={},method='POST')=>worker.fetch(new Request('https://example.org'+path,{method,headers:{Origin:origin,Authorization:auth,'Content-Type':'application/json',...headers},body:method==='POST'?JSON.stringify(body):undefined}),env);
+ return {send,gates,env};
+}
+let calls=[];
+globalThis.fetch=async(url,opt)=>{
+ calls.push([url,JSON.parse(opt.body)]);
+ return Response.json(url.endsWith('/responses')?{output:[{type:'message',content:[{type:'output_text',text:'Merhaba'}]}]}:{data:[{b64_json:'/9j/2Q=='}]});
+};
+for(const [name,args,status] of [
+ ['origin',[data,'/image',{Origin:'https://example.org'}],403],
+ ['auth',[data,'/image',{Authorization:'Bearer wrong'}],401],
+ ['type',[data,'/image',{'Content-Type':'text/plain'}],415],
+ ['OPTIONS',[data,'/image',{},'OPTIONS'],204],
+ ['GET',[data,'/image',{},'GET'],405],
+ ['route',[data,'/wrong'],404],
+ ['model override',[{...data,model:'other'}],400],
+ ['level',[{...data,level:'bad'}],400],
+ ['length',[{...data,detail:'x'.repeat(401)}],400],
+ ['body',[{...data,detail:'x'.repeat(5000)}],400]
+])test(name,async()=>{const n=calls.length;assert.equal((await setup().send(...args)).status,status);assert.equal(calls.length,n)});
+test('image, daily limit and independent chat',async()=>{
+ const {send}=setup();const r=await send();
+ assert.equal(r.headers.get('Cache-Control'),'no-store');
+ assert.deepEqual(await r.json(),{image:'/9j/2Q=='});
+ assert.equal(calls.at(-1)[1].n,1);
+ assert.equal(JSON.stringify(calls).includes(code),false);
+ assert.deepEqual(await Promise.all([send(),send(),send()].map(async p=>(await p).status)).then(a=>a.sort()),[200,200,429]);
+ assert.deepEqual(await (await send({teacher:0,messages:[{role:'user',text:'Selam'}]},'/chat')).json(),{reply:'Merhaba'});
+});
+test('month',async()=>{const {send,gates}=setup();await send();gates.get('gulden-images-v1').db.exec('UPDATE counts SET n=30 WHERE length(period)=7');assert.equal((await send()).status,429)});
+test('missing configuration',async()=>{const {send,env}=setup();delete env.OPENAI_API_KEY;assert.equal((await send()).status,503)});
+test('provider failures stay private',async()=>{
+ const original=globalThis.fetch;
+ try{for(const response of [new Response('fake-only',{status:401}),Response.json({data:[{b64_json:'bad'}]}),null]){
+ globalThis.fetch=async()=>{if(!response)throw Error('fake-only');return response};
+ const r=await setup().send();assert.ok(r.status>=500);assert.ok(!(await r.text()).includes('fake-only'));
+ }}finally{globalThis.fetch=original}
+});
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+test('studio button sends only selections, blocks duplicate, supports download',async()=>{
+ const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const nodes=[],requests=[];
+ function el(tag,textContent){
+ const node={tag,textContent,style:{},value:'',classList:{toggle(){}},append(){},setAttribute(){},replaceChildren(){},decode:async()=>{}};
+ nodes.push(node);return node;
+ }
+ const context={el,panel:()=>el('div'),btn:(label,click)=>Object.assign(el('button',label),{click}),readCode:()=>code,CHAT_DEFAULT_ENDPOINT:'https://example.org',AbortController,setTimeout,clearTimeout,btoa,TextEncoder,fetch:async(url,opt)=>{requests.push([url,opt]);return Response.json({image:'/9j/2Q=='})}};
+ runInNewContext(source.slice(source.indexOf('function renderInspiration'),source.indexOf('function choose('))+';renderInspiration()',context);
+ const button=nodes.find(n=>n.textContent==='Bir görsel oluştur');
+ nodes.find(n=>n.tag==='textarea').value=data.detail;
+ await Promise.all([button.click(),button.click()]);
+ assert.equal(requests.length,1);assert.equal(requests[0][0],'https://example.org/image');
+ assert.deepEqual(JSON.parse(requests[0][1].body),data);
+ assert.equal(requests[0][1].headers.Authorization,auth);
+ assert.equal(button.disabled,false);assert.equal(nodes.find(n=>n.tag==='a').download,'guldenish.jpg');
+});

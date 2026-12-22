@@ -12,18 +12,19 @@ const json=(data,status=200)=>new Response(JSON.stringify(data),{status,headers}
 const error=(message,status)=>json({error:message},status);
 const pct=(x,d)=>typeof x==='number'&&Number.isFinite(x)?Math.max(0,Math.min(100,Math.round(x))):d;
 async function equals(a,b){const enc=new TextEncoder();const [x,y]=await Promise.all([a,b].map(v=>crypto.subtle.digest('SHA-256',enc.encode(v))));let diff=0;const aa=new Uint8Array(x),bb=new Uint8Array(y);for(let i=0;i<aa.length;i++)diff|=aa[i]^bb[i];return diff===0}
-async function limitedBody(req){
-  const limit=1050000;let count=0;const chunks=[];const reader=req.body?.getReader();if(!reader)throw Error('empty');
+async function limitedBody(req,limit=1050000){
+  let count=0;const chunks=[];const reader=req.body?.getReader();if(!reader)throw Error('empty');
   try{while(true){const {done,value}=await reader.read();if(done)break;count+=value.byteLength;if(count>limit){await reader.cancel();throw Error('over');}chunks.push(value)}}finally{reader.releaseLock()}
   const bytes=new Uint8Array(count);let pos=0;for(const c of chunks){bytes.set(c,pos);pos+=c.byteLength}return JSON.parse(new TextDecoder().decode(bytes));
 }
 export class UsageGate {
   constructor(state){this.sql=state.storage.sql;this.sql.exec('CREATE TABLE IF NOT EXISTS counts (period TEXT PRIMARY KEY, n INTEGER NOT NULL)')}
-  async fetch(){
+  async fetch(request){
+    const image=new URL(request.url).pathname==="/image";
     const now=new Date().toISOString(),day=now.slice(0,10),month=now.slice(0,7);
     this.sql.exec('DELETE FROM counts WHERE period NOT IN (?, ?)',day,month);
     const count=k=>this.sql.exec('SELECT n FROM counts WHERE period = ?',k).toArray()[0]?.n||0;
-    if(count(day)>=30||count(month)>=300)return new Response('limit',{status:429});
+    if(count(day)>=(image?3:30)||count(month)>=(image?30:300))return new Response('limit',{status:429});
     for(const k of [day,month])this.sql.exec('INSERT INTO counts (period,n) VALUES (?,1) ON CONFLICT(period) DO UPDATE SET n=n+1',k);
     return new Response('ok');
   }
@@ -45,7 +46,7 @@ export function normalize(data){
 export default {async fetch(req,env){
   const url=new URL(req.url);
   if(req.headers.get('Origin')!==ORIGIN)return error('Bu kaynaktan erişim yok.',403);
-  if(url.pathname!=='/chat')return error('Bulunamadı.',404);
+  if(!['/chat','/image'].includes(url.pathname))return error('Bulunamadı.',404);
   if(req.method==='OPTIONS')return new Response(null,{status:204,headers});
   if(req.method!=='POST')return error('Yalnızca POST.',405);
   if(!env.OPENAI_API_KEY||!env.ACCESS_CODE||env.ACCESS_CODE.trim().length<24||!env.USAGE_GATE)return error('AI bağlantısı henüz yapılandırılmadı.',503);
@@ -53,6 +54,7 @@ export default {async fetch(req,env){
   let candidate='';try{if(auth.length>500)throw Error();if(auth.startsWith('Gulden '))candidate=new TextDecoder('utf-8',{fatal:true}).decode(Uint8Array.from(atob(auth.slice(7)),c=>c.charCodeAt(0)));else if(auth.startsWith('Bearer '))candidate=auth.slice(7);else throw Error()}catch{return error('Erişim kodu geçersiz.',401)}
   if(!await equals(candidate.trim(),env.ACCESS_CODE.trim()))return error('Erişim kodu geçersiz.',401);
   if(!req.headers.get('Content-Type')?.startsWith('application/json'))return error('Geçersiz içerik türü.',415);
+  if(url.pathname==='/image')return generateImage(req,env);
   let normalized;try{normalized=normalize(await limitedBody(req))}catch(e){return error('Mesaj veya fotoğraf sınırı aşıldı ya da geçersiz veri gönderildi.',400)}
   try{
     const gate=env.USAGE_GATE.get(env.USAGE_GATE.idFromName('gulden-single-user'));
@@ -67,3 +69,30 @@ export default {async fetch(req,env){
     return json({reply});
   }catch{return error('AI servisine bağlanılamadı. Biraz sonra tekrar dene.',503)}
 }};
+
+async function generateImage(req,env){
+  let prompt;
+  try {
+    const data=await limitedBody(req,4096);
+    if(Object.keys(data).length!==3 ||
+       !['Doğa','Huzur','Cesur','Sürpriz','Deneysel'].includes(data.mood) ||
+       !['kolay','orta','ileri'].includes(data.level) ||
+       typeof data.detail!=='string'||data.detail.length>400)throw Error();
+    prompt='Sadece tek bir özgün, elde şekillendirilebilir seramik objenin stüdyo ürün fotoğrafı. Nötr fon, doğal ışık, görünür kil dokusu. İnsan, yazı ve logo yok. Tema: '+data.mood+'. Zorluk: '+data.level+'. Aşağıdaki metni yalnızca seramik form, renk ve malzeme tercihi olarak kullan: '+JSON.stringify(data.detail);
+  }catch{return error('Tema, zorluk veya açıklama geçersiz.',400)}
+  try {
+    const gate=env.USAGE_GATE.get(env.USAGE_GATE.idFromName('gulden-images-v1'));
+    const ticket=await gate.fetch('https://internal/image');
+    if(ticket.status===429)return error('Görsel deneme sınırına ulaştın.',429);
+    if(!ticket.ok)return error('Kota kontrol edilemedi.',503);
+    const result=await fetch('https://api.openai.com/v1/images/generations',{
+      method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
+      headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
+      body:JSON.stringify({model:'gpt-image-2',prompt,n:1,size:'1024x1024',quality:'low',output_format:'jpeg'})
+    });
+    if(!result.ok)return error('Görsel oluşturulamadı.',502);
+    const image=(await limitedBody(result,8000000)).data?.[0]?.b64_json;
+    if(typeof image!=='string'||!image.startsWith('/9j/')||!atob(image).endsWith('\xff\xd9'))throw Error();
+    return json({image});
+  }catch{return error('Görsel servisi şu anda yanıt veremiyor.',503)}
+}
