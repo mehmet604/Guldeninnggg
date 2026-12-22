@@ -80,18 +80,28 @@ async function generateImage(req,env){
        typeof data.detail!=='string'||data.detail.length>400)throw Error();
     prompt='Sadece tek bir özgün, elde şekillendirilebilir seramik objenin stüdyo ürün fotoğrafı. Nötr fon, doğal ışık, görünür kil dokusu. İnsan, yazı ve logo yok. Tema: '+data.mood+'. Zorluk: '+data.level+'. Aşağıdaki metni yalnızca seramik form, renk ve malzeme tercihi olarak kullan: '+JSON.stringify(data.detail);
   }catch{return error('Tema, zorluk veya açıklama geçersiz.',400)}
+  let failure='Görsel kotası kontrol edilemedi.';
   try {
     const gate=env.USAGE_GATE.get(env.USAGE_GATE.idFromName('gulden-images-v1'));
     const ticket=await gate.fetch('https://internal/image');
     if(ticket.status===429)return error('Görsel deneme sınırına ulaştın.',429);
     if(!ticket.ok)return error('Kota kontrol edilemedi.',503);
+    failure='Görsel servisine bağlanılamadı.';
     const result=await fetch('https://api.openai.com/v1/images/generations',{
       method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
       headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({model:'gpt-image-2',prompt,n:1,size:'1024x1024',quality:'low',output_format:'jpeg'})
     });
     if(!result.ok){
-      const reason={
+      const detail=await limitedBody(result,16384).catch(()=>null);
+      const known=new Map([
+        ['billing_hard_limit_reached','Görsel servisi harcama limitine ulaştı.'],
+        ['insufficient_quota','Görsel servisi kotası yetersiz.'],
+        ['moderation_blocked','İstek içerik denetiminden geçmedi. Açıklamayı değiştir.'],
+        ['model_not_found','Görsel modeli bulunamadı veya erişim yok.'],
+        ['unsupported_parameter','Görsel modeli istek ayarlarından birini desteklemiyor.']
+      ]);
+      const reason=known.get(detail?.error?.code)||{
         400:'Görsel isteği kabul edilmedi.',
         401:'Görsel servisi kimliği doğrulayamadı.',
         403:'Görsel üretim iznini ve kuruluş doğrulamasını kontrol et.',
@@ -100,8 +110,9 @@ async function generateImage(req,env){
       }[result.status]||'Görsel servisi isteği tamamlayamadı.';
       return error(reason,502);
     }
+    failure='Görsel servisinden okunabilir bir JPEG alınamadı.';
     const image=(await limitedBody(result,8000000)).data?.[0]?.b64_json;
     if(typeof image!=='string'||!image.startsWith('/9j/')||!atob(image).endsWith('\xff\xd9'))throw Error();
     return json({image});
-  }catch{return error('Görsel servisi şu anda yanıt veremiyor.',503)}
+  }catch(e){return error(e?.name==='TimeoutError'?'Görsel üretimi zaman aşımına uğradı.':failure,503)}
 }

@@ -55,7 +55,7 @@ test('provider failures stay private',async()=>{
 });
 import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
-test('studio button sends only selections, blocks duplicate, supports download',async()=>{
+function studioFixture(){
  const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
  const nodes=[],requests=[];
  function el(tag,textContent){
@@ -66,6 +66,10 @@ test('studio button sends only selections, blocks duplicate, supports download',
  runInNewContext(source.slice(source.indexOf('function renderInspiration'),source.indexOf('function choose('))+';renderInspiration()',context);
  const button=nodes.find(n=>n.textContent==='Bir görsel oluştur');
  nodes.find(n=>n.tag==='textarea').value=data.detail;
+ return {nodes,button,requests,context};
+}
+test('studio button sends only selections, blocks duplicate, supports download',async()=>{
+ const {nodes,button,requests}=studioFixture();
  await Promise.all([button.click(),button.click()]);
  assert.equal(requests.length,1);assert.equal(requests[0][0],'https://example.org/image');
  assert.deepEqual(JSON.parse(requests[0][1].body),data);
@@ -90,4 +94,46 @@ test('concurrent image attempts cannot exceed daily allowance',async()=>{
  const {send}=setup();
  const results=await Promise.all(Array.from({length:8},()=>send()));
  assert.deepEqual(results.map(r=>r.status).sort(),[200,200,200,429,429,429,429,429]);
+});
+
+test('quota storage failure stops before provider',async()=>{
+ const {env,send}=setup();
+ env.USAGE_GATE.get=()=>{throw Error('private')};
+ const before=calls.length;
+ const r=await send();
+ assert.equal(r.status,503);
+ assert.equal((await r.json()).error,'Görsel kotası kontrol edilemedi.');
+ assert.equal(calls.length,before);
+});
+for(const [name,response,match] of [
+ ['timeout',()=>{throw new DOMException('private','TimeoutError')},/zaman aşımı/],
+ ['network',()=>{throw Error('private')},/bağlanılamadı/],
+ ['bad JPEG',()=>Response.json({data:[{b64_json:'private'}]}),/JPEG/],
+ ['provider billing',()=>Response.json({error:{code:'billing_hard_limit_reached',message:'private'}},{status:400}),/harcama/],
+ ['unknown provider code',()=>Response.json({error:{code:'private',message:'private'}},{status:400}),/kabul/]
+])test(name,async t=>{
+ t.mock.method(globalThis,'fetch',async()=>response());
+ const r=await setup().send();
+ assert.ok(r.status>=500);
+ const body=await r.text();
+ assert.match(body,match);
+ assert.doesNotMatch(body,/private|fake-only/);
+});
+test('studio displays quota storage error and enables retry without automatic resubmission',async()=>{
+ const {nodes,button,context}=studioFixture();
+ const {send,env}=setup();
+ env.USAGE_GATE.get=()=>{throw Error('private')};
+ let count=0;
+ context.fetch=()=>{count++;return send()};
+ await button.click();
+ assert.ok(nodes.some(n=>n.textContent==='Görsel kotası kontrol edilemedi. (503)'));
+ assert.equal(button.disabled,false);
+ assert.equal(count,1);
+});
+test('studio handles non-JSON gateway error without rendering response body',async()=>{
+ const {nodes,button,context}=studioFixture();
+ context.fetch=async()=>new Response('private',{status:504});
+ await button.click();
+ assert.ok(nodes.some(n=>n.textContent==='Görsel servisi yanıt vermedi. (504)'));
+ assert.equal(button.disabled,false);
 });
