@@ -35,6 +35,11 @@ function renderInspiration(){
        headers:{'Content-Type':'application/json',Authorization:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},
        body:JSON.stringify({mood,level:levels.value,detail})
      });
+     if(res.status===502){
+       const info=await res.json();
+       status.textContent=typeof info.error==='string'?info.error.slice(0,120):'Görsel servisi yanıt vermedi.';
+       return;
+     }
      if(!res.ok){status.textContent=({401:'Erişim kodunu kontrol et.',429:'Görsel deneme sınırına ulaştın.'})[res.status]||'Görsel oluşturulamadı. Sohbete devam edebilirsin.';return}
      const {image}=await res.json(),img=el('img'),link=el('a','Görseli indir');
      img.alt='Seramik tasarımı · '+detail;img.style.width='100%';

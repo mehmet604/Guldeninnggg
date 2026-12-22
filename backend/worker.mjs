@@ -90,7 +90,16 @@ async function generateImage(req,env){
       headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({model:'gpt-image-2',prompt,n:1,size:'1024x1024',quality:'low',output_format:'jpeg'})
     });
-    if(!result.ok)return error('Görsel oluşturulamadı.',502);
+    if(!result.ok){
+      const reason={
+        400:'Görsel isteği kabul edilmedi.',
+        401:'Görsel servisi kimliği doğrulayamadı.',
+        403:'Görsel üretim iznini ve kuruluş doğrulamasını kontrol et.',
+        404:'Görsel modeline veya servise erişilemiyor.',
+        429:'Görsel servisi kullanım sınırını veya bakiyeyi kontrol et.'
+      }[result.status]||'Görsel servisi isteği tamamlayamadı.';
+      return error(reason,502);
+    }
     const image=(await limitedBody(result,8000000)).data?.[0]?.b64_json;
     if(typeof image!=='string'||!image.startsWith('/9j/')||!atob(image).endsWith('\xff\xd9'))throw Error();
     return json({image});

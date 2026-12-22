@@ -72,3 +72,22 @@ test('studio button sends only selections, blocks duplicate, supports download',
  assert.equal(requests[0][1].headers.Authorization,auth);
  assert.equal(button.disabled,false);assert.equal(nodes.find(n=>n.tag==='a').download,'guldenish.jpg');
 });
+
+test('image provider errors use safe messages and never echo provider data',async t=>{
+ for(const [status,expected] of [[400,/kabul/],[401,/kimliği/],[403,/iznini/],[404,/erişilemiyor/],[429,/bakiye/],[500,/tamamlayamadı/]]){
+   const {send}=setup();
+   const stub=t.mock.method(globalThis,'fetch',async()=>new Response('private-provider-data',{status}));
+   const res=await send();
+   stub.mock.restore();
+   assert.equal(res.status,502);
+   const body=await res.json();
+   assert.match(body.error,expected);
+   assert.doesNotMatch(JSON.stringify(body),/private-provider-data|fake-only/);
+ }
+});
+
+test('concurrent image attempts cannot exceed daily allowance',async()=>{
+ const {send}=setup();
+ const results=await Promise.all(Array.from({length:8},()=>send()));
+ assert.deepEqual(results.map(r=>r.status).sort(),[200,200,200,429,429,429,429,429]);
+});
