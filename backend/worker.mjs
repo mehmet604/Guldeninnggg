@@ -88,10 +88,11 @@ async function generateImage(req,env){
     if(!ticket.ok)return error('Kota kontrol edilemedi.',503);
     failure='Görsel servisine bağlanılamadı.';
     const result=await fetch('https://api.openai.com/v1/images/generations',{
-      method:'POST',redirect:'error',signal:AbortSignal.timeout(120000),
+      method:'POST',redirect:'manual',signal:AbortSignal.timeout(120000),
       headers:{Authorization:'Bearer '+env.OPENAI_API_KEY,'Content-Type':'application/json'},
       body:JSON.stringify({model:'gpt-image-2',prompt,n:1,size:'1024x1024',quality:'low',output_format:'jpeg'})
     });
+    if(result.status>=300&&result.status<400)return error('Görsel servisinin yönlendirmesi güvenlik için engellendi.',502);
     if(!result.ok){
       const detail=await limitedBody(result,16384).catch(()=>null);
       const known=new Map([

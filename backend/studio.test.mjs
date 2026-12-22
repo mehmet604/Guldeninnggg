@@ -137,3 +137,24 @@ test('studio handles non-JSON gateway error without rendering response body',asy
  assert.ok(nodes.some(n=>n.textContent==='Görsel servisi yanıt vermedi. (504)'));
  assert.equal(button.disabled,false);
 });
+
+test('image request works with the December 1 Worker redirect modes',async t=>{
+ let mode;
+ t.mock.method(globalThis,'fetch',async(url,options)=>{
+   mode=options.redirect;
+   if(mode==='error')throw new TypeError('unsupported redirect');
+   return Response.json({data:[{b64_json:'/9j/2Q=='}]});
+ });
+ const res=await setup().send();
+ assert.equal(mode,'manual');
+ assert.equal(res.status,200);
+});
+for(const status of [301,302,303,307,308])test('image redirect blocked '+status,async t=>{
+ const mock=t.mock.method(globalThis,'fetch',async()=>new Response('private',{status,headers:{Location:'https://example.invalid/private'}}));
+ const res=await setup().send();
+ assert.equal(mock.mock.callCount(),1);
+ assert.equal(mock.mock.calls[0].arguments[0],'https://api.openai.com/v1/images/generations');
+ assert.equal(mock.mock.calls[0].arguments[1].redirect,'manual');
+ assert.equal(res.status,502);
+ assert.equal((await res.json()).error,'Görsel servisinin yönlendirmesi güvenlik için engellendi.');
+});
