@@ -210,3 +210,23 @@ test('chat limits stay at 30 daily and 300 monthly',async()=>{
   assert.equal((await send()).status,200);
  }
 });
+
+for(const action of ['Bir görsel oluştur','✧ Bana üç eser fikri üret']){
+ test(action+' hides credentials until needed',async()=>{
+  const {nodes,context}=studioFixture();
+  const field=nodes.find(n=>n.type==='password');
+  const box=nodes.find(n=>n.tag==='label'&&n.textContent==='Kişisel erişim kodu');
+  const run=nodes.find(n=>n.textContent===action).click;
+  assert.equal(box.hidden,true);
+  context.fetch=async()=>new Response(null,{status:401});
+  await run();
+  assert.equal(box.hidden,false);
+  field.value=code;
+  context.fetch=async()=>Response.json({image:'/9j/2Q==',reply:JSON.stringify({ideas:trio})});
+  await run();
+  assert.equal(box.hidden,true);
+  field.value='';
+  await run();
+  assert.equal(box.hidden,false);
+ });
+}

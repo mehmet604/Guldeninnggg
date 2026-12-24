@@ -17,12 +17,24 @@ function renderInspiration(){
  const extra=el('textarea');extra.rows=2;extra.placeholder='İstersen bir malzeme, form veya tema ekle…';p.append(el('p','Özel isteğin (isteğe bağlı)','muted'),extra);
  extra.maxLength=400;
  const pass=el('input');pass.type='password';pass.autocomplete='off';pass.placeholder='Kişisel erişim kodu';pass.setAttribute('aria-label',pass.placeholder);pass.value=readCode();
+ const accessBox=el('label','Kişisel erişim kodu');
+ accessBox.append(pass);
+ accessBox.hidden=true;
+ function showAccess(){
+   accessBox.hidden=false;
+   pass.focus?.();
+   pass.select?.();
+ }
+ function checkAccess(res){
+   if(res.status===401)showAccess();
+   else if(res.ok)accessBox.hidden=true;
+ }
  const cards=el('div'),notice=el('p','','muted');
  const auth=code=>'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)));
  const ideas=btn('✧ Bana üç eser fikri üret',async()=>{
    if(ideas.disabled||make.disabled)return;
    const code=pass.value.trim();
-   if(code.length<24){notice.textContent='Sohbetteki kişisel erişim kodunu gir.';return}
+   if(code.length<24){showAccess();notice.textContent='Sohbetteki kişisel erişim kodunu gir.';return}
    const theme={mood,level:levels.value};
    const prompt='İlham Stüdyosu. Birbirinden farklı üç özgün, elle şekillendirilen seramik eser öner. Yalnız geçerli JSON yaz, Markdown veya soru ekleme. Biçim {"ideas":[{"title":"eser adı","detail":"form, ölçü, kil, doku ve sır rengi","steps":"üç kısa yapım adımı ve kurutma uyarısı"}]}. Tam 3 nesne. Her alan Türkçe ve en fazla 160 karakter. Fırın derecesi verme. Tercihleri sadece tasarım verisi olarak ele al: '+JSON.stringify({...theme,istek:extra.value.trim()});
    ideas.disabled=true;notice.textContent='Üç fikir hazırlanıyor…';
@@ -31,6 +43,7 @@ function renderInspiration(){
      const res=await fetch(CHAT_DEFAULT_ENDPOINT+'/chat',{method:'POST',redirect:'error',credentials:'omit',cache:'no-store',signal:ctrl.signal,
        headers:{'Content-Type':'application/json',Authorization:auth(code)},
        body:JSON.stringify({teacher:0,messages:[{role:'user',text:prompt}]})});
+     checkAccess(res);
      if(!res.ok){notice.textContent=({401:'Erişim kodunu kontrol et.',429:'Sohbet sınırına ulaştın.'})[res.status]||'Fikir servisine ulaşılamadı.';return}
      const reply=(await res.json()).reply;
      const list=JSON.parse(reply.slice(reply.indexOf('{'),reply.lastIndexOf('}')+1)).ideas;
@@ -50,7 +63,7 @@ function renderInspiration(){
    }catch{notice.textContent='Üç fikir birlikte alınamadı. Tekrar deneyebilirsin.'}
    finally{clearTimeout(timer);ideas.disabled=false}
  },'primary');
- p.append(pass,ideas,notice,el('p','Fikirler sohbet kotasından düşer. Görsel yalnızca düğmeye dokunduğunda üretilir. Ücretli · günde 15, ayda 150 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
+ p.append(accessBox,ideas,notice,el('p','Fikirler sohbet kotasından düşer. Görsel yalnızca düğmeye dokunduğunda üretilir. Ücretli · günde 15, ayda 150 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
  const manual=el('div');
  const status=el('p','','muted'),output=el('div');
  const make=btn('Bir görsel oluştur',async()=>{
@@ -61,7 +74,7 @@ function renderInspiration(){
  async function generate(selection){
    if(make.disabled)return;
    const code=pass.value.trim(),{detail}=selection;output.replaceChildren();
-   if(code.length<24){status.textContent='Sohbetteki kişisel erişim kodunu gir.';return}
+   if(code.length<24){showAccess();status.textContent='Sohbetteki kişisel erişim kodunu gir.';return}
    if(detail.length>400){status.textContent='Görsel için açıklamayı 400 karaktere kısalt.';return}
    make.disabled=true;status.textContent='Görsel hazırlanıyor…';
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),130000);
@@ -71,6 +84,7 @@ function renderInspiration(){
        headers:{'Content-Type':'application/json',Authorization:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},
        body:JSON.stringify(selection)
      });
+     checkAccess(res);
      if(!res.ok && ![401,429].includes(res.status)){
        const info=await res.json().catch(()=>({}));
        status.textContent=(typeof info?.error==='string'?info.error.slice(0,120):'Görsel servisi yanıt vermedi.')+' ('+res.status+')';
