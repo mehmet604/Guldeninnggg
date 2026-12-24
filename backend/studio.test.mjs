@@ -158,3 +158,43 @@ for(const status of [301,302,303,307,308])test('image redirect blocked '+status,
  assert.equal(res.status,502);
  assert.equal((await res.json()).error,'Görsel servisinin yönlendirmesi güvenlik için engellendi.');
 });
+
+
+const trio=['Yaprak','Kıvrım','Dalga'].map(title=>({title,detail:title+' vazo',steps:'Şekillendir, kurut, sırla'}));
+test('three cards, selected design only, original settings, one image per double tap',async t=>{
+ const {nodes,context}=studioFixture(),{send}=setup();
+ const paths=[];
+ context.fetch=(url,opt)=>{
+   const path=new URL(url).pathname;
+   paths.push(path);
+   return send(JSON.parse(opt.body),path,opt.headers);
+ };
+ let prompt;
+ t.mock.method(globalThis,'fetch',async(url,opt)=>{
+   if(url.endsWith('/responses'))return Response.json({output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({ideas:trio})}]}]});
+   prompt=JSON.parse(opt.body).prompt;
+   return Response.json({data:[{b64_json:'/9j/2Q=='}]});
+ });
+ const button=nodes.find(n=>n.textContent==='✧ Bana üç eser fikri üret');
+ await Promise.all([button.click(),button.click()]);
+ assert.deepEqual(paths,['/chat']);
+ const picks=nodes.filter(n=>n.textContent==='Bu eserin görselini üret');
+ assert.equal(picks.length,3);
+ nodes.find(n=>n.tag==='select').value='ileri';
+ nodes.find(n=>n.textContent==='🔥 Cesur').click();
+ await Promise.all([picks[1].click(),picks[2].click()]);
+ assert.deepEqual(paths,['/chat','/image']);
+ assert.match(prompt,/Doğa.*orta.*Kıvrım vazo/);
+ assert.doesNotMatch(prompt,/Yaprak|Dalga|Cesur/);
+ assert.ok(nodes.some(n=>n.download==='guldenish.jpg'));
+});
+for(const reply of ['bozuk',JSON.stringify({ideas:trio.slice(1)}),JSON.stringify({ideas:trio.map(()=>trio[0])})]){
+ test('invalid ideas fail safely '+reply.length,async()=>{
+  const {nodes,context}=studioFixture();
+  context.fetch=async()=>Response.json({reply});
+  const button=nodes.find(n=>n.textContent==='✧ Bana üç eser fikri üret');
+  await button.click();
+  assert.equal(button.disabled,false);
+  assert.ok(!nodes.some(n=>n.textContent==='Bu eserin görselini üret'));
+ });
+}
