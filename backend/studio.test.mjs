@@ -41,10 +41,11 @@ test('image, daily limit and independent chat',async()=>{
  assert.deepEqual(await r.json(),{image:'/9j/2Q=='});
  assert.equal(calls.at(-1)[1].n,1);
  assert.equal(JSON.stringify(calls).includes(code),false);
+ for(let i=1;i<13;i++)assert.equal((await send()).status,200);
  assert.deepEqual(await Promise.all([send(),send(),send()].map(async p=>(await p).status)).then(a=>a.sort()),[200,200,429]);
  assert.deepEqual(await (await send({teacher:0,messages:[{role:'user',text:'Selam'}]},'/chat')).json(),{reply:'Merhaba'});
 });
-test('month',async()=>{const {send,gates}=setup();await send();gates.get('gulden-images-v1').db.exec('UPDATE counts SET n=30 WHERE length(period)=7');assert.equal((await send()).status,429)});
+test('month',async()=>{const {send,gates}=setup();await send();gates.get('gulden-images-v1').db.exec('UPDATE counts SET n=149 WHERE length(period)=7');assert.equal((await send()).status,200);assert.equal((await send()).status,429)});
 test('missing configuration',async()=>{const {send,env}=setup();delete env.OPENAI_API_KEY;assert.equal((await send()).status,503)});
 test('provider failures stay private',async()=>{
  const original=globalThis.fetch;
@@ -92,8 +93,8 @@ test('image provider errors use safe messages and never echo provider data',asyn
 
 test('concurrent image attempts cannot exceed daily allowance',async()=>{
  const {send}=setup();
- const results=await Promise.all(Array.from({length:8},()=>send()));
- assert.deepEqual(results.map(r=>r.status).sort(),[200,200,200,429,429,429,429,429]);
+ const results=await Promise.all(Array.from({length:20},()=>send()));
+ assert.deepEqual(results.map(r=>r.status).sort(),[...Array(15).fill(200),...Array(5).fill(429)]);
 });
 
 test('quota storage failure stops before provider',async()=>{
@@ -198,3 +199,14 @@ for(const reply of ['bozuk',JSON.stringify({ideas:trio.slice(1)}),JSON.stringify
   assert.ok(!nodes.some(n=>n.textContent==='Bu eserin görselini üret'));
  });
 }
+test('chat limits stay at 30 daily and 300 monthly',async()=>{
+ for(const [length,used] of [[10,29],[7,299]]){
+  const {send,gates}=setup();
+  const chat=()=>send({teacher:0,messages:[{role:'user',text:'Merhaba'}]},'/chat');
+  await chat();
+  gates.get('gulden-single-user').db.prepare('UPDATE counts SET n=? WHERE length(period)=?').run(used,length);
+  assert.equal((await chat()).status,200);
+  assert.equal((await chat()).status,429);
+  assert.equal((await send()).status,200);
+ }
+});

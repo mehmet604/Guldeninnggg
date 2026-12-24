@@ -50,7 +50,7 @@ function renderInspiration(){
    }catch{notice.textContent='Üç fikir birlikte alınamadı. Tekrar deneyebilirsin.'}
    finally{clearTimeout(timer);ideas.disabled=false}
  },'primary');
- p.append(pass,ideas,notice,el('p','Fikirler sohbet kotasından düşer. Görsel yalnızca düğmeye dokunduğunda üretilir. Ücretli · günde 3, ayda 30 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
+ p.append(pass,ideas,notice,el('p','Fikirler sohbet kotasından düşer. Görsel yalnızca düğmeye dokunduğunda üretilir. Ücretli · günde 15, ayda 150 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
  const manual=el('div');
  const status=el('p','','muted'),output=el('div');
  const make=btn('Bir görsel oluştur',async()=>{
