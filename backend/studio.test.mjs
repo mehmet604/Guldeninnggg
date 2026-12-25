@@ -230,3 +230,45 @@ for(const action of ['Bir görsel oluştur','✧ Bana üç eser fikri üret']){
   assert.equal(box.hidden,false);
  });
 }
+
+for(const status of [200,429])test('Canım ben / Huzurluyum / vazo '+status,async()=>{
+ const src=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const nodes=[],requests=[];
+ function el(tag,textContent){
+  const n={tag,textContent,style:{},isConnected:true,insertBefore(){},append(){},prepend(){},replaceChildren(){},setAttribute(){},removeAttribute(){},scrollIntoView(){},decode:async()=>{}};
+  nodes.push(n);return n;
+ }
+ const ctx={el,btn:(label,click)=>Object.assign(el('button',label),{click}),panel:()=>el('section'),
+ teachers:[['Canım ben','','','Ruh halin nasıl?']],settings:{teacher:0},selectedPhoto:null,chatSession:null,
+ document:{createTextNode:x=>x,querySelector:()=>null},readCode:()=>code,writeCode(){},rememberedCode:()=>true,
+ chatEndpoint:()=>origin,CHAT_DEFAULT_ENDPOINT:origin,AbortController,setTimeout,clearTimeout,TextEncoder,btoa,
+ fetch:async(url,opt)=>{requests.push([url,JSON.parse(opt.body)]);return url.endsWith('/chat')?Response.json({reply:'Benekli beyaz vazo'}):Response.json({image:'/9j/2Q=='},{status})}};
+ const fn=name=>src.slice(src.indexOf('function '+name+'(')).split('\nfunction ')[0];
+ runInNewContext([fn('followup').split('\n')[0],fn('prepare').split('\n')[0],fn('imageRequest'),fn('vasePreview'),fn('renderChat'),"followup(0,'Huzurluyum')"].join('\n'),ctx);
+ nodes.find(n=>n.textContent==='Sıra dışı bir vazo').click();
+ const submit=()=>nodes.filter(n=>n.tag==='form').at(-1).onsubmit({preventDefault(){}});
+ await submit();await new Promise(r=>setImmediate(r));
+ assert.deepEqual(requests.map(r=>r[0]),[origin+'/chat',origin+'/image']);
+ assert.equal(requests[1][1].mood,'Huzur');
+ assert.match(requests[1][1].detail,/Benekli beyaz vazo/);
+ assert.ok(nodes.some(n=>status===200?n.download==='guldenish-vazo.jpg':n.textContent?.includes('kotası doldu')));
+ nodes.filter(n=>n.tag==='textarea').at(-1).value='Nasıl kurutayım?';
+ await submit();
+ assert.equal(requests.length,3);assert.equal(requests[2][0],origin+'/chat');
+
+ const draft=nodes.filter(n=>n.tag==='textarea').at(-1);
+ draft.value='Görsel üret';
+ await Promise.all([submit(),submit()]);
+ await new Promise(r=>setImmediate(r));
+ assert.equal(requests.length,4);assert.equal(requests[3][0],origin+'/image');
+ assert.match(requests[3][1].detail,/Benekli beyaz vazo/);
+ draft.value='turkuaz yaprak kase';
+ nodes.filter(n=>n.textContent==='Görsel üret').at(-1).click();
+ assert.match(requests[4][1].detail,/turkuaz yaprak kase/);
+});
+test('Turkish image commands',()=>{
+ const src=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const match=runInNewContext(src.slice(src.indexOf('function imageRequest('),src.indexOf('function vasePreview('))+';imageRequest');
+ for(const msg of ['GÖRSEL ÜRET','gorsel uret','görselini oluştur','bunun resmini yap','görsel üretir misin?'])assert.ok(match(msg),msg);
+ for(const msg of ['Görsel üretme','nasıl görsel üretirim','Sır rengi ne olsun?'])assert.ok(!match(msg));
+});

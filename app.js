@@ -102,7 +102,7 @@ function renderInspiration(){
  manual.append(el('h3','Kendi tarifimle'),el('p','Yukarıdaki seçimleri ve özel isteğini kullanır.','muted'),make,status,output);p.append(manual);
 }
 function choose(i){settings.teacher=i;save();const t=teachers[i],p=panel(t[0]);p.append(el('p',t[2]),el('h3',t[3]));t[4].forEach(a=>p.append(btn(a,()=>followup(i,a))));p.append(btn('Serbest sohbet',()=>prepare('Benimle kendi tarzında seramik sohbeti başlat.'),'primary'))}
-function followup(i,a){const t=teachers[i],p=panel(t[0]);const lines=['Pekâlâ! Çamur hazırsa bahanemiz kalmadı. 😏 Bugün neye girişiyoruz?','Güzel. Kendine uygun bir tempoda ilerleyelim. Ne yapmak istersin?','Harika! Şimdi bu fikri alışılmışın dışına taşıyalım. Hangi formu seçelim?','Hedef belli. Şimdi çalışacağımız formu seçelim.','Bu yaklaşımı bir esere dönüştürelim. Hangi form anlatımına uygun?'];p.append(el('p',lines[i]));const options=[['Sıra dışı bir vazo','Modern bir heykel','Dekoratif obje','Beni şaşırt'],['Küçük bir kase','Basit bir vazo','Mevcut eserim','Sen öner'],['Organik heykel','Asimetrik vazo','Dokulu obje','Deneysel form'],['Vazo','Kase','Teknik alıştırma','Mevcut eserim'],['Heykelsi vazo','Soyut obje','Mevcut eserim','Sen öner']];options[i].forEach(x=>p.append(btn(x,()=>prepare(t[3]+' Cevabım: '+a+'. Çalışma tercihim: '+x+'. Kendi üslubunla devam et.'))));p.append(btn('Hocamla şimdi konuş',()=>prepare(t[3]+' Cevabım: '+a+'. Bana kendi üslubunla bir sonraki soruyu sor.'),'primary'),btn('‹ Hoca seçimine dön',()=>go('teachers'),'secondary'))}
+function followup(i,a){const t=teachers[i],p=panel(t[0]);const lines=['Pekâlâ! Çamur hazırsa bahanemiz kalmadı. 😏 Bugün neye girişiyoruz?','Güzel. Kendine uygun bir tempoda ilerleyelim. Ne yapmak istersin?','Harika! Şimdi bu fikri alışılmışın dışına taşıyalım. Hangi formu seçelim?','Hedef belli. Şimdi çalışacağımız formu seçelim.','Bu yaklaşımı bir esere dönüştürelim. Hangi form anlatımına uygun?'];p.append(el('p',lines[i]));const options=[['Sıra dışı bir vazo','Modern bir heykel','Dekoratif obje','Beni şaşırt'],['Küçük bir kase','Basit bir vazo','Mevcut eserim','Sen öner'],['Organik heykel','Asimetrik vazo','Dokulu obje','Deneysel form'],['Vazo','Kase','Teknik alıştırma','Mevcut eserim'],['Heykelsi vazo','Soyut obje','Mevcut eserim','Sen öner']];options[i].forEach(x=>p.append(btn(x,()=>prepare(t[3]+' Cevabım: '+a+'. Çalışma tercihim: '+x+'. Kendi üslubunla devam et.'+(/vazo/i.test(x)?' Tek bir vazo öner. İlk paragrafta en fazla 300 karakterle formunu, ölçüsünü, dokusunu ve rengini tarif et. Sonra yapımını anlat.':''),/vazo/i.test(x)?{form:x,mood:a==='Huzurluyum'||a==='Huzur'?'Huzur':a==='Doğa'?'Doğa':'Sürpriz'}:null))));p.append(btn('Hocamla şimdi konuş',()=>prepare(t[3]+' Cevabım: '+a+'. Bana kendi üslubunla bir sonraki soruyu sor.'),'primary'),btn('‹ Hoca seçimine dön',()=>go('teachers'),'secondary'))}
 
 const CHAT_DEFAULT_ENDPOINT = 'https://guldenish-api.mehmet-440.workers.dev';
 let chatSession=null;
@@ -123,7 +123,7 @@ function connectionSettings(p){
   d.append(s,u,btn('Sunucu adresini kaydet',()=>{try{settings.endpoint=u.value.trim()?workerURL(u.value.trim()):'';writeCode('');save();status.textContent='Kaydedildi.'}catch(e){status.textContent=e.message}}),btn('Bu cihazın erişim kodunu unut',()=>{writeCode('');status.textContent='Erişim kodu silindi.'}),status);
   p.append(d);
 }
-function prepare(prompt){chatSession={teacher:settings.teacher,messages:[],draft:prompt||'',photo:selectedPhoto,busy:false};selectedPhoto=null;renderChat()}
+function prepare(prompt,design=null){chatSession={design,teacher:settings.teacher,messages:[],draft:prompt||'',photo:selectedPhoto,busy:false};selectedPhoto=null;renderChat()}
 function fallbackChat(prompt,p){
   const t=teachers[settings.teacher],message='Sen benim kişisel seramik hocamsın. Karakter: '+t[0]+' — '+t[1]+'. Türkçe konuş. Mizah %'+settings.mizah+', eleştiri %'+settings.elestiri+', samimiyet %'+settings.samimiyet+'. Bir seferde bir soru sor, eleştirinin yanında çözüm öner. '+prompt;
   const detail=el('details'),summary=el('summary','Geçici seçenek: ChatGPT ile devam et'),area=el('textarea');area.value=message;area.rows=4;
@@ -135,6 +135,45 @@ async function resizePhoto(file){
   const url=URL.createObjectURL(file),img=new Image();
   try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=()=>no(Error('Bu fotoğraf okunamadı. JPEG veya PNG deneyebilirsin.'));img.src=url});const ratio=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight)),canvas=document.createElement('canvas');canvas.width=Math.max(1,Math.round(img.naturalWidth*ratio));canvas.height=Math.max(1,Math.round(img.naturalHeight*ratio));const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);let data=canvas.toDataURL('image/jpeg',.78);if(data.length>900000)data=canvas.toDataURL('image/jpeg',.48);if(data.length>900000)throw Error('Daha küçük bir fotoğraf seç.');return data}finally{URL.revokeObjectURL(url)}
 }
+function imageRequest(message){
+  const normalized=message.toLocaleLowerCase('tr').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/ı/g,'i');
+  return !/\b(uretme|olusturma|istemiyorum|yapma|cizme|neden|nasil|yapamiyorum)\b/.test(normalized)&&
+    /\b(gorsel(?:i|ini|lerini)?|resim|resmini|fotograf(?:i|ini)?)\s+(uret|olustur|yap|goster|ciz|hazirla|istiyorum|uretir misin|olusturur musun|gosterir misin)\b/.test(normalized);
+}
+function vasePreview(design,reply,session,getCode=readCode){
+
+  const box=el('section'),note=el('p','','muted');
+  note.setAttribute('role','status');
+  const retry=btn('Görseli tekrar dene',produce,'secondary');
+  box.append(note,retry);
+  async function produce(){
+    if(retry.disabled||session?.generating)return;
+    if(session)session.generating=true;
+    retry.disabled=true;retry.hidden=true;note.textContent='Görsel hazırlanıyor…';
+    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),130000);
+    try{
+      const code=getCode().trim();
+      if(code.length<24){note.textContent='Sohbette giriş kodunu doğrula.';return}
+      const detail=((design.form?design.form+' · ':'')+reply.replace(/[*#]/g,'').trim()).slice(0,400);
+      const res=await fetch(CHAT_DEFAULT_ENDPOINT+'/image',{
+        method:'POST',credentials:'omit',cache:'no-store',redirect:'error',signal:ctrl.signal,
+        headers:{'Content-Type':'application/json',Authorization:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},
+        body:JSON.stringify({mood:design.mood,level:'orta',detail})
+      });
+      if(!res.ok){
+        note.textContent=({401:'Giriş kodunu kontrol et.',429:'Görsel kotası doldu. Tarifin burada kalacak.'})[res.status]||'Görsel alınamadı. Deneme kotadan düşmüş olabilir.';
+        return;
+      }
+      const {image}=await res.json(),img=el('img'),link=el('a','Görseli indir');
+      img.alt=design.form||'Seramik tasarımı';img.style.width='100%';img.src='data:image/jpeg;base64,'+image;
+      await img.decode();link.href=img.src;link.download=design.form?'guldenish-vazo.jpg':'guldenish.jpg';
+      box.replaceChildren(img,link);
+    }catch{note.textContent='Görsel alınamadı. Deneme kotadan düşmüş olabilir.'}
+    finally{if(session)session.generating=false;clearTimeout(timer);retry.disabled=false;retry.hidden=false}
+  }
+  produce();
+  return box;
+}
 function renderChat(){
   if(!chatSession)return;const s=chatSession,t=teachers[s.teacher],p=panel(t[0]);
   const endpoint=chatEndpoint(),status=el('p','','muted');status.setAttribute('role','status');
@@ -143,6 +182,8 @@ function renderChat(){
   const bubble=(role,body,photo)=>{const b=el('div','','bubble '+role);const bodyEl=el('div');const parts=String(body).split(/(\*\*[^*\n]+\*\*)/g);parts.forEach(part=>{if(part.startsWith('**')&&part.endsWith('**')&&part.length>4)bodyEl.append(el('strong',part.slice(2,-2)));else bodyEl.append(document.createTextNode(part))});b.append(el('small',role==='user'?'Sen':t[0]),bodyEl);if(photo){const img=el('img','','chat-photo');img.src=photo;img.alt='Gönderilen eser';b.append(img)}log.append(b)};
   if(!s.messages.length)bubble('assistant',t[2]);s.messages.forEach(m=>bubble(m.role,m.text,m.image));
   p.append(log);
+  for(const preview of s.previews||[])p.append(preview);
+  if(s.design&&!s.messages.length)p.append(el('p','Gönder’e dokunduğunda vazo tarifiyle birlikte bir görsel hazırlanır. 1 ücretli görsel denemesi kullanılır.','muted'));
   const form=el('form','','chat-form'),draft=el('textarea');draft.rows=3;draft.maxLength=3000;draft.placeholder='Hocana bir şey sor…';draft.value=s.draft;draft.setAttribute('aria-label','Mesajın');draft.oninput=()=>s.draft=draft.value;
   const attachment=el('div','','attachment'),photo=el('img','','chat-photo');photo.alt='Gönderilecek eser';const remove=btn('Fotoğrafı kaldır',()=>{s.photo=null;paintPhoto()},'secondary');
   function paintPhoto(){attachment.hidden=!s.photo;if(s.photo)photo.src=s.photo;else photo.removeAttribute('src')}
@@ -156,15 +197,33 @@ function renderChat(){
   form.append(draft,attachment,file,fileLabel,send,status);p.append(form);
   p.append(el('p','Mesaj ve seçilen fotoğraf yalnızca gönderdiğinde AI servisine iletilir. Sohbet geçmişi bu oturumun belleğinde kalır; arşivlenmez.','muted'),btn('Yeni sohbet',()=>{chatSession=null;prepare('')},'secondary'));
   if(!endpoint){status.textContent='Gerçek AI yanıtları için güvenli sunucu kurulumu gerekli. Henüz mesaj gönderilemez.';fallbackChat(s.draft,p)}
+  function draw(){
+    if(s.generating||s.busy){status.textContent='Devam eden işlem bitince tekrar deneyebilirsin.';return}
+    if(access.value.trim().length<24){codePanel.open=true;status.textContent='Kişisel erişim kodunu gir.';return}
+    const request=draft.value.trim();
+    const previous=s.messages.at(-1)?.text||'';
+    const subject=request.replace(/(?:görsel(?:i|ini)?|gorsel(?:i|ini)?|resim|resmini)\s+(?:üret|uret|oluştur|olustur|yap|göster|goster)[.!?]*$/iu,'').trim();
+    const detail=[subject.slice(0,200),previous.slice(0,previous.length>220&&s.art&&previous!==s.art?180:300),s.art===previous?'':s.art||s.messages.at(-2)?.text||''].filter(Boolean).join(' · ').slice(0,400)||'Özgün bir el yapımı seramik obje';
+    const preview=vasePreview({form:'',mood:s.design?.mood||s.mood||'Sürpriz'},detail,s,()=>access.value);
+    (s.previews??=[]).push(preview);
+    if(subject)s.art=subject;
+    s.design=null;s.draft='';draft.value='';status.textContent='';
+    p.insertBefore(preview,form);preview.scrollIntoView({block:'nearest'});
+  }
+  if(endpoint===CHAT_DEFAULT_ENDPOINT){
+    const imageTools=el('div');imageTools.style.gridColumn='1 / -1';imageTools.style.order='6';form.append(imageTools);imageTools.append(btn('Görsel üret',draw,'secondary'),el('small','Tarifinden veya son konuşmadan üretir. Fotoğraf gönderilmez. Her üretim 1 ücretli deneme kullanır.','muted'));
+  }
   form.onsubmit=async e=>{
     e.preventDefault();if(s.busy||!endpoint)return;
     const message=draft.value.trim()||(s.photo?'Eserimi değerlendir.':'');if(!message)return;
     const code=access.value.trim();if(code.length<24){codePanel.open=true;}if(code.length<24){status.textContent='Cloudflare’da yazdığın en az 24 karakterli kişisel şifreyi gir.';return}
+    if(endpoint===CHAT_DEFAULT_ENDPOINT&&imageRequest(message)){draw();return}
     const m={role:'user',text:message,...(s.photo?{image:s.photo}:{})};
+    const design=s.design&&!s.messages.length&&!s.photo&&/vazo/i.test(message)&&endpoint===CHAT_DEFAULT_ENDPOINT?s.design:null;
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),m]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.messages.push(m,{role:'assistant',text:data.reply});s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.messages.push(m,{role:'assistant',text:data.reply});s.design=null;if(design&&chatSession===s){s.art=data.reply;s.mood=design.mood;(s.previews??=[]).push(vasePreview(design,data.reply,s));}s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=(design&&s.previews?.at(-1))||document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:'nearest',behavior:'smooth'})}}
     catch(err){if(reservedAuthError(err))writeCode('');status.textContent=err.name==='AbortError'?'Yanıt zaman aşımına uğradı. Tekrar deneyebilirsin.':(err.message==='Failed to fetch'?'Sunucuya bağlanılamadı. İnternet ve bağlantı ayarlarını kontrol et.':err.message)}
     finally{clearTimeout(timer);s.busy=false;send.disabled=false;draft.disabled=false;file.disabled=false;remove.disabled=false;access.disabled=false;send.textContent='Gönder'}
   };
