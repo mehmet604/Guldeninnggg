@@ -11,3 +11,18 @@ header h1{font-family:system-ui,-apple-system,sans-serif;font-weight:750;letter-
 
 /* V1.5 Inspiration Studio */
 .inspire-moods{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:12px 0 22px}.inspire-option{min-height:54px;background:#eee4d6;border:2px solid transparent;padding:10px;font-size:15px}.inspire-option.selected{background:#d9dfca;border-color:#63764f;font-weight:700}.panel:has(.inspire-moods) h3{margin-top:22px;margin-bottom:10px}.panel:has(.inspire-moods) textarea{margin-top:6px}
+
+.book-home{width:100%;margin-top:13px;background:#d9dfca;padding:17px;font:22px Georgia,serif;text-align:left}
+.book-tools,.book-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.book-tools button,.book-backup button,.book-item{width:100%}
+.book-item{background:#eee4d6;text-align:left;padding:8px;overflow-wrap:anywhere}
+.book-item small,.book-item strong{display:block;margin:6px}
+.book-photo{display:block;width:100%;max-height:58dvh;object-fit:contain;border-radius:14px;margin:12px auto}
+.book-item .book-photo{aspect-ratio:1;object-fit:cover;margin:0}
+.book-grid>p{grid-column:1/-1}
+.book-result p{white-space:pre-wrap}
+.book-result h3{margin-top:20px}
+.book-backup{padding:14px 0;border-top:1px solid #d6c6b8}
+.book-backup summary{cursor:pointer;padding:8px 0}
+.panel input[hidden]{display:none}
+.panel input[aria-label="Eser adı"],.book-backup input[type=password],.panel>.book-photo~input{box-sizing:border-box;width:100%;padding:12px;border:1px solid #cbbba7;border-radius:12px;font:inherit;margin:6px auto}
