@@ -1,7 +1,7 @@
 'use strict';
 const screen=document.querySelector('#screen');
 const teachers=[['Canım ben','Dobra, esprili, samimi.','Bugün çamurla barış mı yapıyoruz, yoksa yine kişilik çatışması mı?','Ruh halin nasıl?',['Huzurluyum','Enerji doluyum','Biraz moralim bozuk','Beni şaşırt','Eserimi eleştir']],['Sabırlı Hoca','Sakin ve destekleyici.','Bugün acelemiz yok.','Ne yapmak seni mutlu eder?',['Küçük bir eser','Yarım kalan eserim','Yeni bir teknik','Biraz sohbet']],['Yaratıcı Sanatçı','Deneysel ve özgür.','Bugün alışılmış formları unutalım.','Nereden ilham alalım?',['Doğa','Mimari','Deniz','Hayal gücü']],['Disiplinli Usta','Teknik ve titiz.','Önce hedefimizi belirleyelim.','Hangi beceriyi geliştireceğiz?',['Form','Birleşim','Yüzey','Sır ve fırın']],['Sanat Eleştirmeni','Estetik ve sorgulayıcı.','Eserin bir hikâye anlatmalı.','İzleyiciye ne hissettirmek istiyorsun?',['Huzur','Merak','Güç','Şaşkınlık']]];
-const tasks={review:['Eserimi incele','İstersen eserinin fotoğrafını sohbet içinde seç.','Eserimin fotoğrafını göndereceğim. Üretim aşamasını sor, formu ve işçiliği değerlendir.'],design:['Yeni eser tasarla','Birlikte özgün bir eser yaratalım.','Elle şekillendirmeye uygun üç tasarım öner. Seçtiğim eser için ölçüleri ve yapım aşamalarını açıkla. Görsel üretimi henüz bağlı değil, görsel ürettiğini iddia etme.'],color:['Renk stüdyosu','Formu koruyarak renklerle oynayalım.','Fotoğrafını göndereceğim eser için dört sır ve renk alternatifi yazılı olarak öner. Gerçek pişirim sonucu değişebilir.'],inspire:['İlham ver','Bugün sıradan bir şey yapmayalım.','Ruh halimi sor ve üç özgün seramik fikri öner.'],learn:['Seramik öğren','Adım adım, acele etmeden.','Bana elle şekillendirme öğret. Her adımın ardından uygulamamı bekle.'],tech:['Teknik yardım','Önce sorunu ve malzemeleri anlayalım.','Teknik seramik sorunumu analiz et. Fırın veya sır konusunda üretici bilgilerini doğrulamadan kesin program önerme.'],decor:['Evimde nasıl durur?','Eserini yaşam alanında hayal et.','Eser ve ev fotoğraflarımı iste, ardından eserin evimde yerleşimini yazılı olarak tarif et.'],gallery:['Profesyonel fotoğraf','Eserine galeri görünümü kazandır.','Eser fotoğrafımı iste ve formunu koruyan profesyonel çekim ve sunum önerileri ver.']};
+const tasks={review:['Eserimi incele','İstersen eserinin fotoğrafını sohbet içinde seç.','Eserimin fotoğrafını göndereceğim. Üretim aşamasını sor, formu ve işçiliği değerlendir.'],design:['Yeni eser tasarla','Birlikte özgün bir eser yaratalım.','Elle şekillendirmeye uygun üç tasarım öner. Seçtiğim eser için ölçüleri ve yapım aşamalarını açıkla. '],color:['Renk stüdyosu','Formu koruyarak renklerle oynayalım.','Fotoğrafını göndereceğim eser için dört sır ve renk alternatifi yazılı olarak öner. Gerçek pişirim sonucu değişebilir.'],inspire:['İlham ver','Bugün sıradan bir şey yapmayalım.','Ruh halimi sor ve üç özgün seramik fikri öner.'],learn:['Seramik öğren','Adım adım, acele etmeden.','Bana elle şekillendirme öğret. Her adımın ardından uygulamamı bekle.'],tech:['Teknik yardım','Önce sorunu ve malzemeleri anlayalım.','Teknik seramik sorunumu analiz et. Fırın veya sır konusunda üretici bilgilerini doğrulamadan kesin program önerme.'],decor:['Evimde nasıl durur?','Eserini yaşam alanında hayal et.','Eser ve ev fotoğraflarımı iste, ardından eserin evimde yerleşimini yazılı olarak tarif et.'],gallery:['Profesyonel fotoğraf','Eserine galeri görünümü kazandır.','Eser fotoğrafımı iste ve formunu koruyan profesyonel çekim ve sunum önerileri ver.']};
 let settings={teacher:0,mizah:80,elestiri:80,samimiyet:90,url:'https://chatgpt.com/'};try{Object.assign(settings,JSON.parse(localStorage.getItem('gulden-settings')||'{}'))}catch{}; if(!teachers[settings.teacher])settings.teacher=0;
 function save(){try{localStorage.setItem('gulden-settings',JSON.stringify(settings))}catch{}}
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}function btn(txt,fn,cls='choice'){const e=el('button',txt,cls);e.type='button';e.onclick=fn;return e}function panel(title){window.scrollTo(0,0);screen.replaceChildren();const p=el('div','','panel');p.append(btn('‹ Ana sayfa',()=>go('home'),'back'),el('h2',title));screen.append(p);return p}
@@ -31,7 +31,7 @@ function renderInspiration(){
  }
  const cards=el('div'),notice=el('p','','muted');
  const auth=code=>'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)));
- const ideas=btn('✧ Bana üç eser fikri üret',async()=>{
+ const ideas=btn('✧ Üç görsel ve tarif hazırla',async()=>{
    if(ideas.disabled||make.disabled)return;
    const code=pass.value.trim();
    if(code.length<24){showAccess();notice.textContent='Sohbetteki kişisel erişim kodunu gir.';return}
@@ -48,35 +48,44 @@ function renderInspiration(){
      const reply=(await res.json()).reply;
      const list=JSON.parse(reply.slice(reply.indexOf('{'),reply.lastIndexOf('}')+1)).ideas;
      if(!Array.isArray(list)||list.length!==3||list.some(x=>![x.title,x.detail,x.steps].every(v=>typeof v==='string'&&v.trim()&&v.length<=350)||x.title.length+x.detail.length>397)||new Set(list.map(x=>x.title.trim().toLowerCase())).size!==3)throw Error();
-     const items=list.map(({title,detail,steps},i)=>{
-       const card=el('article');
-       const pick=btn('Bu eserin görselini üret',async()=>{
-         if(make.disabled||ideas.disabled)return;
-         card.append(status,output);
-         await generate({...theme,detail:title+' · '+detail});
-       },'primary');
-       card.append(el('h3',(i+1)+' · '+title),el('p',detail),el('p',steps,'muted'),pick,
+     if(p.isConnected===false)return;
+     let done=0,success=0;
+     notice.textContent='Üç görsel hazırlanıyor… 0/3';
+     const items=await Promise.all(list.map(async({title,detail,steps},i)=>{
+       const card=el('article'),message=el('p','','muted'),art=el('div');
+       const selection={...theme,detail:title+' · '+detail};
+       const retry=btn('Bu görseli tekrar dene',async()=>{
+         if(retry.disabled||ideas.disabled||make.disabled)return;
+         retry.disabled=true;ideas.disabled=true;
+         try{retry.hidden=!!await generate(selection,message,art,true)}
+         finally{retry.disabled=false;ideas.disabled=false}
+       },'secondary');
+       card.append(el('h3',(i+1)+' · '+title),art,message,retry,el('p',detail),el('p',steps,'muted'),
          btn('Hocamla adım adım yap',()=>prepare(title+' · '+detail+' · '+steps+' Bu eseri elde yapmam için adım adım rehberlik et.')));
+       retry.hidden=!!await generate(selection,message,art,false);
+       if(retry.hidden)success++;
+       notice.textContent='Görsel işlemleri tamamlandı: '+(++done)+'/3';
        return card;
-     });
-     cards.replaceChildren(...items);notice.textContent=theme.mood+' · '+theme.level+' — Bir eser seç.';
+     }));
+     cards.replaceChildren(...items);
+     notice.textContent=theme.mood+' · '+theme.level+' — '+(success===3?'Üç eser hazır.':'Üç tarif hazır. Eksik görselleri ayrı ayrı tekrar deneyebilirsin.');
+     if(cards.isConnected)cards.scrollIntoView({block:'start'});
    }catch{notice.textContent='Üç fikir birlikte alınamadı. Tekrar deneyebilirsin.'}
    finally{clearTimeout(timer);ideas.disabled=false}
  },'primary');
- p.append(accessBox,ideas,notice,el('p','Fikirler sohbet kotasından düşer. Görsel yalnızca düğmeye dokunduğunda üretilir. Ücretli · günde 15, ayda 150 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
+ p.append(accessBox,ideas,notice,el('p','Her seferinde 1 sohbet ve 3 ücretli görsel denemesi kullanılır. Günde 15, ayda 150 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
  const manual=el('div');
  const status=el('p','','muted'),output=el('div');
  const make=btn('Bir görsel oluştur',async()=>{
    if(make.disabled||ideas.disabled)return;
    manual.append(status,output);
-   await generate({mood,level:levels.value,detail:extra.value.trim()});
+   make.disabled=true;try{await generate({mood,level:levels.value,detail:extra.value.trim()},status,output,true)}finally{make.disabled=false}
  });
- async function generate(selection){
-   if(make.disabled)return;
+ async function generate(selection,status,output,scroll){
    const code=pass.value.trim(),{detail}=selection;output.replaceChildren();
    if(code.length<24){showAccess();status.textContent='Sohbetteki kişisel erişim kodunu gir.';return}
    if(detail.length>400){status.textContent='Görsel için açıklamayı 400 karaktere kısalt.';return}
-   make.disabled=true;status.textContent='Görsel hazırlanıyor…';
+   status.textContent='Görsel hazırlanıyor…';
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),130000);
    try{
      const res=await fetch(CHAT_DEFAULT_ENDPOINT+'/image',{
@@ -94,12 +103,20 @@ function renderInspiration(){
      const {image}=await res.json(),img=el('img'),link=el('a','Görseli indir');
      img.alt='Seramik tasarımı · '+detail;img.style.width='100%';
      img.src='data:image/jpeg;base64,'+image;await img.decode();
-     link.href=img.src;link.download='guldenish.jpg';output.replaceChildren(img,link);
-     status.textContent='Görsel hazır. Sayfadan ayrılmadan indirebilirsin.';
+     link.href=img.src;link.download='guldenish.jpg';showArtwork(output,img,link,scroll);
+     status.textContent='Görsel hazır. Sayfadan ayrılmadan indirebilirsin.';return true;
    }catch{status.textContent='Görsel alınamadı. Deneme kotadan düşmüş olabilir.'}
-   finally{clearTimeout(timer);make.disabled=false}
+   finally{clearTimeout(timer)}
  }
  manual.append(el('h3','Kendi tarifimle'),el('p','Yukarıdaki seçimleri ve özel isteğini kullanır.','muted'),make,status,output);p.append(manual);
+}
+function showArtwork(container,img,link,scroll=true){
+  Object.assign(img.style,{display:'block',width:'100%',height:'auto',maxHeight:'min(72dvh, calc(100dvh - 155px))',objectFit:'contain',scrollMarginTop:'12px'});
+  link.style.display='block';
+  container.replaceChildren(img,link);
+  requestAnimationFrame(()=>{
+    if(scroll&&img.isConnected)img.scrollIntoView({block:'start',behavior:'instant'});
+  });
 }
 function choose(i){settings.teacher=i;save();const t=teachers[i],p=panel(t[0]);p.append(el('p',t[2]),el('h3',t[3]));t[4].forEach(a=>p.append(btn(a,()=>followup(i,a))));p.append(btn('Serbest sohbet',()=>prepare('Benimle kendi tarzında seramik sohbeti başlat.'),'primary'))}
 function followup(i,a){const t=teachers[i],p=panel(t[0]);const lines=['Pekâlâ! Çamur hazırsa bahanemiz kalmadı. 😏 Bugün neye girişiyoruz?','Güzel. Kendine uygun bir tempoda ilerleyelim. Ne yapmak istersin?','Harika! Şimdi bu fikri alışılmışın dışına taşıyalım. Hangi formu seçelim?','Hedef belli. Şimdi çalışacağımız formu seçelim.','Bu yaklaşımı bir esere dönüştürelim. Hangi form anlatımına uygun?'];p.append(el('p',lines[i]));const options=[['Sıra dışı bir vazo','Modern bir heykel','Dekoratif obje','Beni şaşırt'],['Küçük bir kase','Basit bir vazo','Mevcut eserim','Sen öner'],['Organik heykel','Asimetrik vazo','Dokulu obje','Deneysel form'],['Vazo','Kase','Teknik alıştırma','Mevcut eserim'],['Heykelsi vazo','Soyut obje','Mevcut eserim','Sen öner']];options[i].forEach(x=>p.append(btn(x,()=>prepare(t[3]+' Cevabım: '+a+'. Çalışma tercihim: '+x+'. Kendi üslubunla devam et.'+(/vazo/i.test(x)?' Tek bir vazo öner. İlk paragrafta en fazla 300 karakterle formunu, ölçüsünü, dokusunu ve rengini tarif et. Sonra yapımını anlat.':''),/vazo/i.test(x)?{form:x,mood:a==='Huzurluyum'||a==='Huzur'?'Huzur':a==='Doğa'?'Doğa':'Sürpriz'}:null))));p.append(btn('Hocamla şimdi konuş',()=>prepare(t[3]+' Cevabım: '+a+'. Bana kendi üslubunla bir sonraki soruyu sor.'),'primary'),btn('‹ Hoca seçimine dön',()=>go('teachers'),'secondary'))}
@@ -167,11 +184,11 @@ function vasePreview(design,reply,session,getCode=readCode){
       const {image}=await res.json(),img=el('img'),link=el('a','Görseli indir');
       img.alt=design.form||'Seramik tasarımı';img.style.width='100%';img.src='data:image/jpeg;base64,'+image;
       await img.decode();link.href=img.src;link.download=design.form?'guldenish-vazo.jpg':'guldenish.jpg';
-      box.replaceChildren(img,link);
+      showArtwork(box,img,link);
     }catch{note.textContent='Görsel alınamadı. Deneme kotadan düşmüş olabilir.'}
     finally{if(session)session.generating=false;clearTimeout(timer);retry.disabled=false;retry.hidden=false}
   }
-  produce();
+  box.ready=produce();
   return box;
 }
 function renderChat(){
@@ -223,7 +240,7 @@ function renderChat(){
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),m]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.messages.push(m,{role:'assistant',text:data.reply});s.design=null;if(design&&chatSession===s){s.art=data.reply;s.mood=design.mood;(s.previews??=[]).push(vasePreview(design,data.reply,s));}s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=(design&&s.previews?.at(-1))||document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:'nearest',behavior:'smooth'})}}
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.design=null;if(design&&chatSession===s){s.art=data.reply;s.mood=design.mood;clearTimeout(timer);status.textContent='Tarif ve görsel birlikte hazırlanıyor…';const art=vasePreview(design,data.reply,s);await art.ready;(s.previews??=[]).push(art);}s.messages.push(m,{role:'assistant',text:data.reply});s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=(design&&s.previews?.at(-1))||document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:design?'start':'nearest',behavior:'smooth'})}}
     catch(err){if(reservedAuthError(err))writeCode('');status.textContent=err.name==='AbortError'?'Yanıt zaman aşımına uğradı. Tekrar deneyebilirsin.':(err.message==='Failed to fetch'?'Sunucuya bağlanılamadı. İnternet ve bağlantı ayarlarını kontrol et.':err.message)}
     finally{clearTimeout(timer);s.busy=false;send.disabled=false;draft.disabled=false;file.disabled=false;remove.disabled=false;access.disabled=false;send.textContent='Gönder'}
   };

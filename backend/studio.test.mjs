@@ -63,7 +63,7 @@ function studioFixture(){
  const node={tag,textContent,style:{},value:'',classList:{toggle(){}},append(){},setAttribute(){},replaceChildren(){},decode:async()=>{}};
  nodes.push(node);return node;
  }
- const context={el,panel:()=>el('div'),btn:(label,click)=>Object.assign(el('button',label),{click}),readCode:()=>code,CHAT_DEFAULT_ENDPOINT:'https://example.org',AbortController,setTimeout,clearTimeout,btoa,TextEncoder,fetch:async(url,opt)=>{requests.push([url,opt]);return Response.json({image:'/9j/2Q=='})}};
+ const context={requestAnimationFrame:fn=>fn(),el,panel:()=>el('div'),btn:(label,click)=>Object.assign(el('button',label),{click}),readCode:()=>code,CHAT_DEFAULT_ENDPOINT:'https://example.org',AbortController,setTimeout,clearTimeout,btoa,TextEncoder,fetch:async(url,opt)=>{requests.push([url,opt]);return Response.json({image:'/9j/2Q=='})}};
  runInNewContext(source.slice(source.indexOf('function renderInspiration'),source.indexOf('function choose('))+';renderInspiration()',context);
  const button=nodes.find(n=>n.textContent==='Bir görsel oluştur');
  nodes.find(n=>n.tag==='textarea').value=data.detail;
@@ -162,7 +162,7 @@ for(const status of [301,302,303,307,308])test('image redirect blocked '+status,
 
 
 const trio=['Yaprak','Kıvrım','Dalga'].map(title=>({title,detail:title+' vazo',steps:'Şekillendir, kurut, sırla'}));
-test('three cards, selected design only, original settings, one image per double tap',async t=>{
+test('three cards, three automatic images, no duplication',async t=>{
  const {nodes,context}=studioFixture(),{send}=setup();
  const paths=[];
  context.fetch=(url,opt)=>{
@@ -170,30 +170,31 @@ test('three cards, selected design only, original settings, one image per double
    paths.push(path);
    return send(JSON.parse(opt.body),path,opt.headers);
  };
- let prompt;
+ const prompts=[];
  t.mock.method(globalThis,'fetch',async(url,opt)=>{
    if(url.endsWith('/responses'))return Response.json({output:[{type:'message',content:[{type:'output_text',text:JSON.stringify({ideas:trio})}]}]});
-   prompt=JSON.parse(opt.body).prompt;
+   prompts.push(JSON.parse(opt.body).prompt);
    return Response.json({data:[{b64_json:'/9j/2Q=='}]});
  });
- const button=nodes.find(n=>n.textContent==='✧ Bana üç eser fikri üret');
+ const button=nodes.find(n=>n.textContent==='✧ Üç görsel ve tarif hazırla');
  await Promise.all([button.click(),button.click()]);
- assert.deepEqual(paths,['/chat']);
- const picks=nodes.filter(n=>n.textContent==='Bu eserin görselini üret');
- assert.equal(picks.length,3);
- nodes.find(n=>n.tag==='select').value='ileri';
- nodes.find(n=>n.textContent==='🔥 Cesur').click();
- await Promise.all([picks[1].click(),picks[2].click()]);
- assert.deepEqual(paths,['/chat','/image']);
- assert.match(prompt,/Doğa.*orta.*Kıvrım vazo/);
- assert.doesNotMatch(prompt,/Yaprak|Dalga|Cesur/);
- assert.ok(nodes.some(n=>n.download==='guldenish.jpg'));
+ assert.deepEqual(paths,['/chat','/image','/image','/image']);
+ for(const idea of trio)assert.equal(prompts.filter(p=>p.includes(idea.detail)).length,1);
+ assert.equal(nodes.filter(n=>n.download==='guldenish.jpg').length,3);
+});
+test('partial quota failure preserves two images and retries only one',async()=>{
+ const {nodes,context}=studioFixture();let count=0;
+ context.fetch=async url=>url.endsWith('/chat')?Response.json({reply:JSON.stringify({ideas:trio})}):++count===2?new Response(null,{status:429}):Response.json({image:'/9j/2Q=='});
+ await nodes.find(n=>n.textContent==='✧ Üç görsel ve tarif hazırla').click();
+ const retry=nodes.filter(n=>n.textContent==='Bu görseli tekrar dene'&&!n.hidden);
+ assert.equal(retry.length,1);assert.equal(count,3);
+ await retry[0].click();assert.equal(count,4);assert.ok(retry[0].hidden);
 });
 for(const reply of ['bozuk',JSON.stringify({ideas:trio.slice(1)}),JSON.stringify({ideas:trio.map(()=>trio[0])})]){
  test('invalid ideas fail safely '+reply.length,async()=>{
   const {nodes,context}=studioFixture();
   context.fetch=async()=>Response.json({reply});
-  const button=nodes.find(n=>n.textContent==='✧ Bana üç eser fikri üret');
+  const button=nodes.find(n=>n.textContent==='✧ Üç görsel ve tarif hazırla');
   await button.click();
   assert.equal(button.disabled,false);
   assert.ok(!nodes.some(n=>n.textContent==='Bu eserin görselini üret'));
@@ -211,7 +212,7 @@ test('chat limits stay at 30 daily and 300 monthly',async()=>{
  }
 });
 
-for(const action of ['Bir görsel oluştur','✧ Bana üç eser fikri üret']){
+for(const action of ['Bir görsel oluştur','✧ Üç görsel ve tarif hazırla']){
  test(action+' hides credentials until needed',async()=>{
   const {nodes,context}=studioFixture();
   const field=nodes.find(n=>n.type==='password');
@@ -238,13 +239,13 @@ for(const status of [200,429])test('Canım ben / Huzurluyum / vazo '+status,asyn
   const n={tag,textContent,style:{},isConnected:true,insertBefore(){},append(){},prepend(){},replaceChildren(){},setAttribute(){},removeAttribute(){},scrollIntoView(){},decode:async()=>{}};
   nodes.push(n);return n;
  }
- const ctx={el,btn:(label,click)=>Object.assign(el('button',label),{click}),panel:()=>el('section'),
+ const ctx={requestAnimationFrame:fn=>fn(),el,btn:(label,click)=>Object.assign(el('button',label),{click}),panel:()=>el('section'),
  teachers:[['Canım ben','','','Ruh halin nasıl?']],settings:{teacher:0},selectedPhoto:null,chatSession:null,
  document:{createTextNode:x=>x,querySelector:()=>null},readCode:()=>code,writeCode(){},rememberedCode:()=>true,
  chatEndpoint:()=>origin,CHAT_DEFAULT_ENDPOINT:origin,AbortController,setTimeout,clearTimeout,TextEncoder,btoa,
  fetch:async(url,opt)=>{requests.push([url,JSON.parse(opt.body)]);return url.endsWith('/chat')?Response.json({reply:'Benekli beyaz vazo'}):Response.json({image:'/9j/2Q=='},{status})}};
  const fn=name=>src.slice(src.indexOf('function '+name+'(')).split('\nfunction ')[0];
- runInNewContext([fn('followup').split('\n')[0],fn('prepare').split('\n')[0],fn('imageRequest'),fn('vasePreview'),fn('renderChat'),"followup(0,'Huzurluyum')"].join('\n'),ctx);
+ runInNewContext([fn('followup').split('\n')[0],fn('prepare').split('\n')[0],fn('imageRequest'),fn('showArtwork'),fn('vasePreview'),fn('renderChat'),"followup(0,'Huzurluyum')"].join('\n'),ctx);
  nodes.find(n=>n.textContent==='Sıra dışı bir vazo').click();
  const submit=()=>nodes.filter(n=>n.tag==='form').at(-1).onsubmit({preventDefault(){}});
  await submit();await new Promise(r=>setImmediate(r));
@@ -271,4 +272,15 @@ test('Turkish image commands',()=>{
  const match=runInNewContext(src.slice(src.indexOf('function imageRequest('),src.indexOf('function vasePreview('))+';imageRequest');
  for(const msg of ['GÖRSEL ÜRET','gorsel uret','görselini oluştur','bunun resmini yap','görsel üretir misin?'])assert.ok(match(msg),msg);
  for(const msg of ['Görsel üretme','nasıl görsel üretirim','Sır rengi ne olsun?'])assert.ok(!match(msg));
+});
+
+test('show artwork after layout, skip stale screens',()=>{
+ const source=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ let frame,scrolls=0;
+ const show=runInNewContext(source.slice(source.indexOf('function showArtwork'),source.indexOf('function choose('))+';showArtwork',{requestAnimationFrame:f=>frame=f});
+ const img={isConnected:true,style:{},scrollIntoView(o){assert.equal(o.block,'start');scrolls++}};
+ const link={style:{}},box={replaceChildren(a,b){assert.equal(a,img);assert.equal(b,link)}};
+ show(box,img,link);assert.equal(scrolls,0);frame();assert.equal(scrolls,1);
+ assert.equal(img.style.objectFit,'contain');
+ show(box,img,link);img.isConnected=false;frame();assert.equal(scrolls,1);
 });
