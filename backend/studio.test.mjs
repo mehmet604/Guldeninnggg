@@ -240,12 +240,12 @@ for(const status of [200,429])test('Canım ben / Huzurluyum / vazo '+status,asyn
   nodes.push(n);return n;
  }
  const ctx={requestAnimationFrame:fn=>fn(),el,btn:(label,click)=>Object.assign(el('button',label),{click}),panel:()=>el('section'),
- teachers:[['Canım ben','','','Ruh halin nasıl?']],settings:{teacher:0},selectedPhoto:null,chatSession:null,
+ tasks:{color:['','','renk'],decor:['','','ev'],gallery:['','','galeri']},teachers:[['Canım ben','','','Ruh halin nasıl?']],settings:{teacher:0},selectedPhoto:null,chatSession:null,
  document:{createTextNode:x=>x,querySelector:()=>null},readCode:()=>code,writeCode(){},rememberedCode:()=>true,
  chatEndpoint:()=>origin,CHAT_DEFAULT_ENDPOINT:origin,AbortController,setTimeout,clearTimeout,TextEncoder,btoa,
  fetch:async(url,opt)=>{requests.push([url,JSON.parse(opt.body)]);return url.endsWith('/chat')?Response.json({reply:'Benekli beyaz vazo'}):Response.json({image:'/9j/2Q=='},{status})}};
  const fn=name=>src.slice(src.indexOf('function '+name+'(')).split('\nfunction ')[0];
- runInNewContext([fn('followup').split('\n')[0],fn('prepare').split('\n')[0],fn('imageRequest'),fn('showArtwork'),fn('vasePreview'),fn('renderChat'),"followup(0,'Huzurluyum')"].join('\n'),ctx);
+ runInNewContext([fn('followup').split('const CHAT_DEFAULT_ENDPOINT')[0],fn('prepare').split('\n')[0],fn('imageRequest'),fn('illustrationPlan'),fn('illustratedParts'),fn('showArtwork'),fn('vasePreview'),fn('renderChat'),"followup(0,'Huzurluyum')"].join('\n'),ctx);
  nodes.find(n=>n.textContent==='Sıra dışı bir vazo').click();
  const submit=()=>nodes.filter(n=>n.tag==='form').at(-1).onsubmit({preventDefault(){}});
  await submit();await new Promise(r=>setImmediate(r));
@@ -269,7 +269,7 @@ for(const status of [200,429])test('Canım ben / Huzurluyum / vazo '+status,asyn
 });
 test('Turkish image commands',()=>{
  const src=readFileSync(new URL('../app.js',import.meta.url),'utf8');
- const match=runInNewContext(src.slice(src.indexOf('function imageRequest('),src.indexOf('function vasePreview('))+';imageRequest');
+ const match=runInNewContext(src.slice(src.indexOf('function imageRequest('),src.indexOf('function illustrationPlan('))+';imageRequest');
  for(const msg of ['GÖRSEL ÜRET','gorsel uret','görselini oluştur','bunun resmini yap','görsel üretir misin?'])assert.ok(match(msg),msg);
  for(const msg of ['Görsel üretme','nasıl görsel üretirim','Sır rengi ne olsun?'])assert.ok(!match(msg));
 });
@@ -283,4 +283,14 @@ test('show artwork after layout, skip stale screens',()=>{
  show(box,img,link);assert.equal(scrolls,0);frame();assert.equal(scrolls,1);
  assert.equal(img.style.objectFit,'contain');
  show(box,img,link);img.isConnected=false;frame();assert.equal(scrolls,1);
+});
+
+test('all five teachers and studio requests use shared illustration planning',()=>{
+ const src=readFileSync(new URL('../app.js',import.meta.url),'utf8');
+ const {plan,parts}=runInNewContext(src.slice(src.indexOf('function illustrationPlan('),src.indexOf('function vasePreview('))+';({plan:illustrationPlan,parts:illustratedParts})');
+ for(const form of ['Modern bir heykel','Küçük bir kase','Dokulu obje','Kase','Soyut obje'])assert.equal(plan(form,{form}),1);
+ for(const msg of ['Üç tasarım öner','üç sır ve renk alternatifi öner','Bana 3 farklı eser tasarla'])assert.equal(plan(msg),3);
+ for(const msg of ['Fırın derecesi öner','Bana teknik yardım et','Sadece metin, vazo tasarla','Nasıl kurutayım?','Merhaba'])assert.equal(plan(msg),0);
+ for(const msg of ['Bir pano tasarla','Vazo öner','Yeni bir heykel yapmak istiyorum'])assert.equal(plan(msg),1);
+ assert.deepEqual([...parts('1. Kase\n2. Vazo\n3. Pano',3)],['Kase','Vazo','Pano']);
 });

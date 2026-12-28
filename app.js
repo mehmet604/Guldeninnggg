@@ -1,7 +1,7 @@
 'use strict';
 const screen=document.querySelector('#screen');
 const teachers=[['Canım ben','Dobra, esprili, samimi.','Bugün çamurla barış mı yapıyoruz, yoksa yine kişilik çatışması mı?','Ruh halin nasıl?',['Huzurluyum','Enerji doluyum','Biraz moralim bozuk','Beni şaşırt','Eserimi eleştir']],['Sabırlı Hoca','Sakin ve destekleyici.','Bugün acelemiz yok.','Ne yapmak seni mutlu eder?',['Küçük bir eser','Yarım kalan eserim','Yeni bir teknik','Biraz sohbet']],['Yaratıcı Sanatçı','Deneysel ve özgür.','Bugün alışılmış formları unutalım.','Nereden ilham alalım?',['Doğa','Mimari','Deniz','Hayal gücü']],['Disiplinli Usta','Teknik ve titiz.','Önce hedefimizi belirleyelim.','Hangi beceriyi geliştireceğiz?',['Form','Birleşim','Yüzey','Sır ve fırın']],['Sanat Eleştirmeni','Estetik ve sorgulayıcı.','Eserin bir hikâye anlatmalı.','İzleyiciye ne hissettirmek istiyorsun?',['Huzur','Merak','Güç','Şaşkınlık']]];
-const tasks={review:['Eserimi incele','İstersen eserinin fotoğrafını sohbet içinde seç.','Eserimin fotoğrafını göndereceğim. Üretim aşamasını sor, formu ve işçiliği değerlendir.'],design:['Yeni eser tasarla','Birlikte özgün bir eser yaratalım.','Elle şekillendirmeye uygun üç tasarım öner. Seçtiğim eser için ölçüleri ve yapım aşamalarını açıkla. '],color:['Renk stüdyosu','Formu koruyarak renklerle oynayalım.','Fotoğrafını göndereceğim eser için dört sır ve renk alternatifi yazılı olarak öner. Gerçek pişirim sonucu değişebilir.'],inspire:['İlham ver','Bugün sıradan bir şey yapmayalım.','Ruh halimi sor ve üç özgün seramik fikri öner.'],learn:['Seramik öğren','Adım adım, acele etmeden.','Bana elle şekillendirme öğret. Her adımın ardından uygulamamı bekle.'],tech:['Teknik yardım','Önce sorunu ve malzemeleri anlayalım.','Teknik seramik sorunumu analiz et. Fırın veya sır konusunda üretici bilgilerini doğrulamadan kesin program önerme.'],decor:['Evimde nasıl durur?','Eserini yaşam alanında hayal et.','Eser ve ev fotoğraflarımı iste, ardından eserin evimde yerleşimini yazılı olarak tarif et.'],gallery:['Profesyonel fotoğraf','Eserine galeri görünümü kazandır.','Eser fotoğrafımı iste ve formunu koruyan profesyonel çekim ve sunum önerileri ver.']};
+const tasks={review:['Eserimi incele','İstersen eserinin fotoğrafını sohbet içinde seç.','Eserimin fotoğrafını göndereceğim. Üretim aşamasını sor, formu ve işçiliği değerlendir.'],design:['Yeni eser tasarla','Birlikte özgün bir eser yaratalım.','Elle şekillendirmeye uygun üç tasarım öner. Seçtiğim eser için ölçüleri ve yapım aşamalarını açıkla. '],color:['Renk stüdyosu','Formu koruyarak renklerle oynayalım.','Fotoğrafını göndereceğim eser için üç sır ve renk alternatifi öner. Gerçek pişirim sonucu değişebilir.'],inspire:['İlham ver','Bugün sıradan bir şey yapmayalım.','Ruh halimi sor ve üç özgün seramik fikri öner.'],learn:['Seramik öğren','Adım adım, acele etmeden.','Bana elle şekillendirme öğret. Her adımın ardından uygulamamı bekle.'],tech:['Teknik yardım','Önce sorunu ve malzemeleri anlayalım.','Teknik seramik sorunumu analiz et. Fırın veya sır konusunda üretici bilgilerini doğrulamadan kesin program önerme.'],decor:['Evimde nasıl durur?','Eserini yaşam alanında hayal et.','Eser ve ev fotoğraflarımı iste, ardından eserin evimde yerleşimini tarif et.'],gallery:['Profesyonel fotoğraf','Eserine galeri görünümü kazandır.','Eser fotoğrafımı iste ve formunu koruyan profesyonel çekim ve sunum önerileri ver.']};
 let settings={teacher:0,mizah:80,elestiri:80,samimiyet:90,url:'https://chatgpt.com/'};try{Object.assign(settings,JSON.parse(localStorage.getItem('gulden-settings')||'{}'))}catch{}; if(!teachers[settings.teacher])settings.teacher=0;
 function save(){try{localStorage.setItem('gulden-settings',JSON.stringify(settings))}catch{}}
 function el(tag,txt,cls){const e=document.createElement(tag);if(txt)e.textContent=txt;if(cls)e.className=cls;return e}function btn(txt,fn,cls='choice'){const e=el('button',txt,cls);e.type='button';e.onclick=fn;return e}function panel(title){window.scrollTo(0,0);screen.replaceChildren();const p=el('div','','panel');p.append(btn('‹ Ana sayfa',()=>go('home'),'back'),el('h2',title));screen.append(p);return p}
@@ -119,7 +119,11 @@ function showArtwork(container,img,link,scroll=true){
   });
 }
 function choose(i){settings.teacher=i;save();const t=teachers[i],p=panel(t[0]);p.append(el('p',t[2]),el('h3',t[3]));t[4].forEach(a=>p.append(btn(a,()=>followup(i,a))));p.append(btn('Serbest sohbet',()=>prepare('Benimle kendi tarzında seramik sohbeti başlat.'),'primary'))}
-function followup(i,a){const t=teachers[i],p=panel(t[0]);const lines=['Pekâlâ! Çamur hazırsa bahanemiz kalmadı. 😏 Bugün neye girişiyoruz?','Güzel. Kendine uygun bir tempoda ilerleyelim. Ne yapmak istersin?','Harika! Şimdi bu fikri alışılmışın dışına taşıyalım. Hangi formu seçelim?','Hedef belli. Şimdi çalışacağımız formu seçelim.','Bu yaklaşımı bir esere dönüştürelim. Hangi form anlatımına uygun?'];p.append(el('p',lines[i]));const options=[['Sıra dışı bir vazo','Modern bir heykel','Dekoratif obje','Beni şaşırt'],['Küçük bir kase','Basit bir vazo','Mevcut eserim','Sen öner'],['Organik heykel','Asimetrik vazo','Dokulu obje','Deneysel form'],['Vazo','Kase','Teknik alıştırma','Mevcut eserim'],['Heykelsi vazo','Soyut obje','Mevcut eserim','Sen öner']];options[i].forEach(x=>p.append(btn(x,()=>prepare(t[3]+' Cevabım: '+a+'. Çalışma tercihim: '+x+'. Kendi üslubunla devam et.'+(/vazo/i.test(x)?' Tek bir vazo öner. İlk paragrafta en fazla 300 karakterle formunu, ölçüsünü, dokusunu ve rengini tarif et. Sonra yapımını anlat.':''),/vazo/i.test(x)?{form:x,mood:a==='Huzurluyum'||a==='Huzur'?'Huzur':a==='Doğa'?'Doğa':'Sürpriz'}:null))));p.append(btn('Hocamla şimdi konuş',()=>prepare(t[3]+' Cevabım: '+a+'. Bana kendi üslubunla bir sonraki soruyu sor.'),'primary'),btn('‹ Hoca seçimine dön',()=>go('teachers'),'secondary'))}
+function followup(i,a){const t=teachers[i],p=panel(t[0]);const lines=['Pekâlâ! Çamur hazırsa bahanemiz kalmadı. 😏 Bugün neye girişiyoruz?','Güzel. Kendine uygun bir tempoda ilerleyelim. Ne yapmak istersin?','Harika! Şimdi bu fikri alışılmışın dışına taşıyalım. Hangi formu seçelim?','Hedef belli. Şimdi çalışacağımız formu seçelim.','Bu yaklaşımı bir esere dönüştürelim. Hangi form anlatımına uygun?'];p.append(el('p',lines[i]));const options=[['Sıra dışı bir vazo','Modern bir heykel','Dekoratif obje','Beni şaşırt'],['Küçük bir kase','Basit bir vazo','Mevcut eserim','Sen öner'],['Organik heykel','Asimetrik vazo','Dokulu obje','Deneysel form'],['Vazo','Kase','Teknik alıştırma','Mevcut eserim'],['Heykelsi vazo','Soyut obje','Mevcut eserim','Sen öner']];options[i].forEach(x=>p.append(btn(x,()=>{
+ const concept=!['Mevcut eserim','Teknik alıştırma'].includes(x);
+ const mood=['Huzurluyum','Huzur'].includes(a)?'Huzur':a==='Doğa'?'Doğa':'Sürpriz';
+ prepare(t[3]+' Cevabım: '+a+'. Çalışma tercihim: '+x+'. Kendi üslubunla devam et.'+(concept?' Tek bir özgün eser öner ve yapımını anlat.':''),concept?{form:x,mood}:null);
+})));p.append(btn('Hocamla şimdi konuş',()=>prepare(t[3]+' Cevabım: '+a+'. Bana kendi üslubunla bir sonraki soruyu sor.'),'primary'),btn('‹ Hoca seçimine dön',()=>go('teachers'),'secondary'))}
 
 const CHAT_DEFAULT_ENDPOINT = 'https://guldenish-api.mehmet-440.workers.dev';
 let chatSession=null;
@@ -157,6 +161,19 @@ function imageRequest(message){
   return !/\b(uretme|olusturma|istemiyorum|yapma|cizme|neden|nasil|yapamiyorum)\b/.test(normalized)&&
     /\b(gorsel(?:i|ini|lerini)?|resim|resmini|fotograf(?:i|ini)?)\s+(uret|olustur|yap|goster|ciz|hazirla|istiyorum|uretir misin|olusturur musun|gosterir misin)\b/.test(normalized);
 }
+function illustrationPlan(message,chosen){
+ const text=message.toLocaleLowerCase('tr');
+ if(/sadece (yazı|metin|tarif)|görselsiz|görsel (istemiyorum|üretme|oluşturma)|resim istemiyorum/.test(text))return 0;
+ const explicit=/(tasarla|tasarım öner|(?:eser|vazo|heykel|kase|tabak|obje|mumluk|çanak|model|tasarım|seramik|pano|fikir|renk|sır|çiçeklik|kupa|form|sunum|çekim|bir şey) öner|eser fikri|fikir ver|alternatif|hayal et|model çiz|yapmak istiyorum|tarif et|yeni bir|bir tane daha|başka bir|farklı bir|yapılışını anlat|görselleştir)/.test(text);
+ if(!explicit&&!chosen)return 0;
+ if(!chosen&&/(fırın|çatla|kurut|sıcaklık|derece|etiket|hata|sorun|güvenli)/.test(text)&&!/(tasarla|tasarım öner|eser fikri|görselleştir)/.test(text))return 0;
+ return /(?:^|\s)(üç|3|dört|4)\s/.test(text)?3:/(?:^|\s)(iki|2)\s/.test(text)?2:1;
+}
+function illustratedParts(reply,count){
+ const blocks=reply.replace(/\*\*/g,'').replace(/^[\s\S]*?\n(?=\s*1[.)]\s)/,'').split(/(?:^|\n)\s*(?:#{1,4}\s*)?(?:\*\*)?(?:ESER\s*|TASARIM\s*)?[1-3]\s*[.):–-]\s*/i).map(x=>x.trim()).filter(Boolean);
+ if(count>1&&blocks.length===count)return blocks;
+ return [reply];
+}
 function vasePreview(design,reply,session,getCode=readCode){
 
   const box=el('section'),note=el('p','','muted');
@@ -183,7 +200,7 @@ function vasePreview(design,reply,session,getCode=readCode){
       }
       const {image}=await res.json(),img=el('img'),link=el('a','Görseli indir');
       img.alt=design.form||'Seramik tasarımı';img.style.width='100%';img.src='data:image/jpeg;base64,'+image;
-      await img.decode();link.href=img.src;link.download=design.form?'guldenish-vazo.jpg':'guldenish.jpg';
+      await img.decode();link.href=img.src;link.download=/vazo/i.test(design.form)?'guldenish-vazo.jpg':'guldenish.jpg';
       showArtwork(box,img,link);
     }catch{note.textContent='Görsel alınamadı. Deneme kotadan düşmüş olabilir.'}
     finally{if(session)session.generating=false;clearTimeout(timer);retry.disabled=false;retry.hidden=false}
@@ -197,10 +214,13 @@ function renderChat(){
   p.append(el('p',endpoint?'Seramik sohbeti':'Sohbet ekranı hazır · AI bağlantısı bekleniyor','chat-state'));
   const log=el('div','','chat-log');log.setAttribute('role','log');log.setAttribute('aria-label','Sohbet mesajları');
   const bubble=(role,body,photo)=>{const b=el('div','','bubble '+role);const bodyEl=el('div');const parts=String(body).split(/(\*\*[^*\n]+\*\*)/g);parts.forEach(part=>{if(part.startsWith('**')&&part.endsWith('**')&&part.length>4)bodyEl.append(el('strong',part.slice(2,-2)));else bodyEl.append(document.createTextNode(part))});b.append(el('small',role==='user'?'Sen':t[0]),bodyEl);if(photo){const img=el('img','','chat-photo');img.src=photo;img.alt='Gönderilen eser';b.append(img)}log.append(b)};
-  if(!s.messages.length)bubble('assistant',t[2]);s.messages.forEach(m=>bubble(m.role,m.text,m.image));
+  if(!s.messages.length)bubble('assistant',t[2]);s.messages.forEach(m=>{
+    if(m.cards)m.cards.forEach(card=>{bubble('assistant',card.text);log.append(card.art)});
+    else bubble(m.role,m.text,m.image);
+  });
   p.append(log);
   for(const preview of s.previews||[])p.append(preview);
-  if(s.design&&!s.messages.length)p.append(el('p','Gönder’e dokunduğunda vazo tarifiyle birlikte bir görsel hazırlanır. 1 ücretli görsel denemesi kullanılır.','muted'));
+  if(endpoint===CHAT_DEFAULT_ENDPOINT)p.append(el('p','Yeni tasarımlarda tarif ve görsel birlikte gelir. Her görsel 1 ücretli deneme kullanır (mesaj başına en fazla 3). İstersen “sadece metin” yaz.','muted'));
   const form=el('form','','chat-form'),draft=el('textarea');draft.rows=3;draft.maxLength=3000;draft.placeholder='Hocana bir şey sor…';draft.value=s.draft;draft.setAttribute('aria-label','Mesajın');draft.oninput=()=>s.draft=draft.value;
   const attachment=el('div','','attachment'),photo=el('img','','chat-photo');photo.alt='Gönderilecek eser';const remove=btn('Fotoğrafı kaldır',()=>{s.photo=null;paintPhoto()},'secondary');
   function paintPhoto(){attachment.hidden=!s.photo;if(s.photo)photo.src=s.photo;else photo.removeAttribute('src')}
@@ -234,13 +254,29 @@ function renderChat(){
     e.preventDefault();if(s.busy||!endpoint)return;
     const message=draft.value.trim()||(s.photo?'Eserimi değerlendir.':'');if(!message)return;
     const code=access.value.trim();if(code.length<24){codePanel.open=true;}if(code.length<24){status.textContent='Cloudflare’da yazdığın en az 24 karakterli kişisel şifreyi gir.';return}
-    if(endpoint===CHAT_DEFAULT_ENDPOINT&&imageRequest(message)){draw();return}
+    if(endpoint===CHAT_DEFAULT_ENDPOINT&&imageRequest(message)&&!/(tasarla|tasarım öner|tarif.*görsel|görsel.*tarif)/i.test(message)){draw();return}
     const m={role:'user',text:message,...(s.photo?{image:s.photo}:{})};
-    const design=s.design&&!s.messages.length&&!s.photo&&/vazo/i.test(message)&&endpoint===CHAT_DEFAULT_ENDPOINT?s.design:null;
-    const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),m]};
+    const selected=s.design&&message.includes(s.design.form)?s.design:null;
+    const photoMode=[tasks.color,tasks.decor,tasks.gallery].find(task=>s.messages[0]?.text.startsWith(task[2])||message.startsWith(task[2]));
+    const pendingPhoto=photoMode&&!s.photo&&!s.messages.some(item=>item.image)&&message.startsWith(photoMode[2]);
+    const photoCount=photoMode&&s.photo&&!/sadece metin|görselsiz/i.test(message)?(photoMode===tasks.color?3:1):0;
+    const count=endpoint===CHAT_DEFAULT_ENDPOINT&&!pendingPhoto?(photoCount||illustrationPlan(message,selected)):0;
+    const design=count?(selected||{form:'',mood:s.mood||'Sürpriz'}):null;
+    const instruction=count?(photoMode?'\nFotoğraftaki eserin biçimini koru. Yeni görsel için her öneride formu da tarif et. ':'')+'\nTam '+count+' farklı eser tasarımı sun. '+(count>1?'Her tasarıma ayrı satırda 1. 2. şeklinde numarayla başla. Giriş, kapanış ve başka numara kullanma. ':'')+'Her eser için önce ad, form, ölçü, doku ve rengi tarif et, ardından kısa yapım adımlarını ver. Her biri en fazla 400 karakter. Görsel servisi ayrıca çalışır.':'';
+    const outgoing={...m,text:message+instruction};
+    const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),outgoing]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.design=null;if(design&&chatSession===s){s.art=data.reply;s.mood=design.mood;clearTimeout(timer);status.textContent='Tarif ve görsel birlikte hazırlanıyor…';const art=vasePreview(design,data.reply,s);await art.ready;(s.previews??=[]).push(art);}s.messages.push(m,{role:'assistant',text:data.reply});s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=(design&&s.previews?.at(-1))||document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:design?'start':'nearest',behavior:'smooth'})}}
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.design=null;
+    const answer={role:'assistant',text:data.reply};
+    if(design&&chatSession===s&&data.reply.trim()&&!/^(?:lütfen )?(?:önce )?fotoğraf.{0,50}(?:gönder|yükle)/i.test(data.reply)){
+      s.art=data.reply;s.mood=design.mood;clearTimeout(timer);
+      status.textContent='Tarif ve görseller birlikte hazırlanıyor…';
+      const parts=illustratedParts(data.reply,count);
+      answer.cards=parts.map(text=>({text,art:vasePreview(design,text,{},()=>access.value)}));
+      await Promise.all(answer.cards.map(card=>card.art.ready));
+    }
+    s.messages.push(m,answer);s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=answer.cards?.[0]?.art||document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:design?'start':'nearest',behavior:'smooth'})}}
     catch(err){if(reservedAuthError(err))writeCode('');status.textContent=err.name==='AbortError'?'Yanıt zaman aşımına uğradı. Tekrar deneyebilirsin.':(err.message==='Failed to fetch'?'Sunucuya bağlanılamadı. İnternet ve bağlantı ayarlarını kontrol et.':err.message)}
     finally{clearTimeout(timer);s.busy=false;send.disabled=false;draft.disabled=false;file.disabled=false;remove.disabled=false;access.disabled=false;send.textContent='Gönder'}
   };
