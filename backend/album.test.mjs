@@ -18,7 +18,7 @@ function fixture(){
    nodes.push(n);return n;
  }
  const context={indexedDB,crypto,TextEncoder,TextDecoder,Blob,AbortController,setTimeout,clearTimeout,btoa,el,panel:()=>Object.assign(el('div'),{isConnected:true}),
-   btn:(txt,act)=>Object.assign(el('button',txt),{onclick:act}),teachers:[['Canım ben']],settings:{teacher:0},readCode:()=>'a'.repeat(26),CHAT_DEFAULT_ENDPOINT:'https://example.test',Image:class{async decode(){}},
+   btn:(txt,act)=>Object.assign(el('button',txt),{onclick:act}),teachers:[['Canım ben']],settings:{teacher:0},rememberedCode:()=>false,writeCode(){},readCode:()=>'a'.repeat(26),CHAT_DEFAULT_ENDPOINT:'https://example.test',Image:class{async decode(){}},
    fetch:async(url,opt)=>{calls.push([url,JSON.parse(opt.body)]);return Response.json(url.endsWith('/chat')?{reply:'Kaseyi elle şekillendir.'}:{image:'/9j/2Q=='})}};
  const api=runInNewContext(source.replace('return {list,saveButton,fromPhoto};','return {list,saveButton,open,read,add,all,save,clean,pack,unpack};')+';album',context);
  return {api,calls,nodes,click:t=>nodes.filter(n=>n.textContent===t).at(-1).onclick()};
@@ -55,6 +55,6 @@ test('generated image and instructions saved together',async()=>{
 });
 test('app and offline shell include album',()=>{
  const get=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
- for(const p of ['sw.js','index.html'])assert.match(get(p),/album.js\?v=170/);
+ for(const p of ['sw.js','index.html'])assert.match(get(p),/album.js\?v=171/);
  assert.match(get('app.js'),/İlham Aldıklarım/);
 });

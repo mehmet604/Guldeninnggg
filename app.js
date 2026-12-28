@@ -18,7 +18,8 @@ function renderInspiration(){
  extra.maxLength=400;
  const pass=el('input');pass.type='password';pass.autocomplete='off';pass.placeholder='Kişisel erişim kodu';pass.setAttribute('aria-label',pass.placeholder);pass.value=readCode();
  const accessBox=el('label','Kişisel erişim kodu');
- accessBox.append(pass);
+ const keep=el('input');keep.type='checkbox';keep.checked=rememberedCode();
+ accessBox.append(pass,keep,el('span',' Bu özel cihazda hatırla'));
  accessBox.hidden=true;
  function showAccess(){
    accessBox.hidden=false;
@@ -27,7 +28,7 @@ function renderInspiration(){
  }
  function checkAccess(res){
    if(res.status===401)showAccess();
-   else if(res.ok)accessBox.hidden=true;
+   else if(res.ok){if(!accessBox.hidden)writeCode(pass.value.trim(),keep.checked);accessBox.hidden=true;}
  }
  const cards=el('div'),notice=el('p','','muted');
  const auth=code=>'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)));
@@ -138,7 +139,7 @@ function readCode(){try{return sessionStorage.getItem('gulden-access')||localSto
 function rememberedCode(){try{return !!localStorage.getItem('gulden-remembered-access')}catch{return false}}
 function writeCode(code,remember=false){try{if(code){sessionStorage.setItem('gulden-access',code);if(remember)localStorage.setItem('gulden-remembered-access',code);else localStorage.removeItem('gulden-remembered-access')}else{sessionStorage.removeItem('gulden-access');localStorage.removeItem('gulden-remembered-access')}}catch{}}
 function connectionSettings(p){
-  p.append(el('h3','Sohbet bağlantısı'),el('p',chatEndpoint()?'Sunucu adresi ayarlı. Sohbet sırasında kişisel erişim kodunu gir.':'AI bağlantısı henüz etkin değil. Bu ayar kurulum sırasında tamamlanacak.','muted'));
+  p.append(el('h3','Sohbet bağlantısı'),el('p',chatEndpoint()?'Sunucu adresi ayarlı.':'AI bağlantısı henüz etkin değil. Bu ayar kurulum sırasında tamamlanacak.','muted'));
   const d=el('details'),s=el('summary','Gelişmiş bağlantı ayarları'),u=el('input'),status=el('p','','muted');
   u.type='url';u.placeholder='https://…workers.dev';u.value=settings.endpoint||CHAT_DEFAULT_ENDPOINT;u.setAttribute('aria-label','Sohbet sunucu adresi');
   d.append(s,u,btn('Sunucu adresini kaydet',()=>{try{settings.endpoint=u.value.trim()?workerURL(u.value.trim()):'';writeCode('');save();status.textContent='Kaydedildi.'}catch(e){status.textContent=e.message}}),btn('Bu cihazın erişim kodunu unut',()=>{writeCode('');status.textContent='Erişim kodu silindi.'}),status);
@@ -174,7 +175,7 @@ function illustratedParts(reply,count){
  if(count>1&&blocks.length===count)return blocks;
  return [reply];
 }
-function vasePreview(design,reply,session,getCode=readCode){
+function vasePreview(design,reply,session,getCode=readCode,onAuth=()=>{}){
 
   const box=el('section'),note=el('p','','muted');
   note.setAttribute('role','status');
@@ -195,9 +196,11 @@ function vasePreview(design,reply,session,getCode=readCode){
         body:JSON.stringify({mood:design.mood,level:'orta',detail})
       });
       if(!res.ok){
+        if(res.status===401)onAuth(false);
         note.textContent=({401:'Giriş kodunu kontrol et.',429:'Görsel kotası doldu. Tarifin burada kalacak.'})[res.status]||'Görsel alınamadı. Deneme kotadan düşmüş olabilir.';
         return;
       }
+      onAuth(true);
       const {image}=await res.json(),img=el('img'),link=el('a','Görseli indir');
       img.alt=design.form||'Seramik tasarımı';img.style.width='100%';img.src='data:image/jpeg;base64,'+image;
       await img.decode();link.href=img.src;link.download=/vazo/i.test(design.form)?'guldenish-vazo.jpg':'guldenish.jpg';
@@ -229,19 +232,23 @@ function renderChat(){
   const send=el('button',s.busy?'Hocan düşünüyor…':'Gönder','primary');send.type='submit';send.disabled=s.busy||!endpoint;
   file.onchange=async()=>{if(!file.files[0])return;send.disabled=true;try{s.photo=await resizePhoto(file.files[0]);paintPhoto();status.textContent='Fotoğraf hazır; yalnızca Gönder’e basınca AI servisine iletilecek.'}catch(e){status.textContent=e.message}finally{send.disabled=s.busy||!endpoint;file.value=''}};
   const access=el('input');access.type='password';access.autocomplete='off';access.placeholder='Kişisel erişim kodu';access.setAttribute('aria-label','Kişisel erişim kodu');access.value=readCode();
-  const codePanel=el('details');codePanel.className='code-panel';const codeSummary=el('summary',access.value?'🔒 Giriş kodunu değiştir':'🔒 Kişisel erişim kodunu gir');codePanel.append(codeSummary,access);const reveal=el('input');reveal.type='checkbox';reveal.onchange=()=>{access.type=reveal.checked?'text':'password'};const revealLabel=el('label',' Şifremi göster');revealLabel.prepend(reveal);revealLabel.className='muted';codePanel.append(revealLabel);const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';codePanel.append(rememberLabel);if(endpoint){form.append(codePanel);codePanel.open=!access.value;}
+  const codePanel=el('details');codePanel.className='code-panel';const codeSummary=el('summary',access.value?'🔒 Giriş kodunu değiştir':'🔒 Kişisel erişim kodunu gir');codePanel.append(codeSummary,access);const reveal=el('input');reveal.type='checkbox';reveal.onchange=()=>{access.type=reveal.checked?'text':'password'};const revealLabel=el('label',' Şifremi göster');revealLabel.prepend(reveal);revealLabel.className='muted';codePanel.append(revealLabel);const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';codePanel.append(rememberLabel);codePanel.hidden=true;
+  function showLogin(){
+    if(codePanel.hidden)form.append(codePanel);
+    codePanel.hidden=false;codePanel.open=true;access.focus?.();
+  }
   
   form.append(draft,attachment,file,fileLabel,send,status);p.append(form);
   p.append(el('p','Mesaj ve seçilen fotoğraf yalnızca gönderdiğinde AI servisine iletilir. Sohbet geçmişi bu oturumun belleğinde kalır; arşivlenmez.','muted'),btn('Yeni sohbet',()=>{chatSession=null;prepare('')},'secondary'));
   if(!endpoint){status.textContent='Gerçek AI yanıtları için güvenli sunucu kurulumu gerekli. Henüz mesaj gönderilemez.';fallbackChat(s.draft,p)}
   function draw(){
     if(s.generating||s.busy){status.textContent='Devam eden işlem bitince tekrar deneyebilirsin.';return}
-    if(access.value.trim().length<24){codePanel.open=true;status.textContent='Kişisel erişim kodunu gir.';return}
+    if(access.value.trim().length<24){showLogin();status.textContent='Kişisel erişim kodunu gir.';return}
     const request=draft.value.trim();
     const previous=s.messages.at(-1)?.text||'';
     const subject=request.replace(/(?:görsel(?:i|ini)?|gorsel(?:i|ini)?|resim|resmini)\s+(?:üret|uret|oluştur|olustur|yap|göster|goster)[.!?]*$/iu,'').trim();
     const detail=[subject.slice(0,200),previous.slice(0,previous.length>220&&s.art&&previous!==s.art?180:300),s.art===previous?'':s.art||s.messages.at(-2)?.text||''].filter(Boolean).join(' · ').slice(0,400)||'Özgün bir el yapımı seramik obje';
-    const preview=vasePreview({form:'',mood:s.design?.mood||s.mood||'Sürpriz'},detail,s,()=>access.value);
+    const preview=vasePreview({form:'',mood:s.design?.mood||s.mood||'Sürpriz'},detail,s,()=>access.value,ok=>{if(!ok)showLogin();else{writeCode(access.value.trim(),remember.checked);codePanel.hidden=true;codePanel.open=false}});
     (s.previews??=[]).push(preview);
     if(subject)s.art=subject;
     s.design=null;s.draft='';draft.value='';status.textContent='';
@@ -253,7 +260,7 @@ function renderChat(){
   form.onsubmit=async e=>{
     e.preventDefault();if(s.busy||!endpoint)return;
     const message=draft.value.trim()||(s.photo?'Eserimi değerlendir.':'');if(!message)return;
-    const code=access.value.trim();if(code.length<24){codePanel.open=true;}if(code.length<24){status.textContent='Cloudflare’da yazdığın en az 24 karakterli kişisel şifreyi gir.';return}
+    const code=access.value.trim();if(code.length<24){showLogin();status.textContent='Kişisel erişim kodunu gir.';return}
     if(endpoint===CHAT_DEFAULT_ENDPOINT&&imageRequest(message)&&!/(tasarla|tasarım öner|tarif.*görsel|görsel.*tarif)/i.test(message)){draw();return}
     const m={role:'user',text:message,...(s.photo?{image:s.photo}:{})};
     const selected=s.design&&message.includes(s.design.form)?s.design:null;
@@ -267,7 +274,7 @@ function renderChat(){
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),outgoing]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.design=null;
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});if(res.status===401)showLogin();const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.design=null;
     const answer={role:'assistant',text:data.reply};
     if(design&&chatSession===s&&data.reply.trim()&&!/^(?:lütfen )?(?:önce )?fotoğraf.{0,50}(?:gönder|yükle)/i.test(data.reply)){
       s.art=data.reply;s.mood=design.mood;clearTimeout(timer);
@@ -277,7 +284,7 @@ function renderChat(){
       await Promise.all(answer.cards.map(card=>card.art.ready));
     }
     s.messages.push(m,answer);s.draft='';s.photo=null;s.busy=false;if(chatSession===s&&p.isConnected){renderChat();const last=answer.cards?.[0]?.art||document.querySelector('.chat-log .bubble:last-child');last?.scrollIntoView({block:design?'start':'nearest',behavior:'smooth'})}}
-    catch(err){if(reservedAuthError(err))writeCode('');status.textContent=err.name==='AbortError'?'Yanıt zaman aşımına uğradı. Tekrar deneyebilirsin.':(err.message==='Failed to fetch'?'Sunucuya bağlanılamadı. İnternet ve bağlantı ayarlarını kontrol et.':err.message)}
+    catch(err){if(reservedAuthError(err)){writeCode('');showLogin();}status.textContent=err.name==='AbortError'?'Yanıt zaman aşımına uğradı. Tekrar deneyebilirsin.':(err.message==='Failed to fetch'?'Sunucuya bağlanılamadı. İnternet ve bağlantı ayarlarını kontrol et.':err.message)}
     finally{clearTimeout(timer);s.busy=false;send.disabled=false;draft.disabled=false;file.disabled=false;remove.disabled=false;access.disabled=false;send.textContent='Gönder'}
   };
 }

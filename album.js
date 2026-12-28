@@ -162,6 +162,7 @@ const album=(()=>{
    name.value=r.name;name.maxLength=90;name.setAttribute('aria-label','Eser adı');
    note.value=r.note;note.rows=2;note.maxLength=500;note.placeholder='Sevdiğin form, renk, doku veya ölçüler…';note.setAttribute('aria-label','Tercihlerim');
    pass.type='password';pass.autocomplete='off';pass.placeholder='Kişisel erişim kodu';pass.setAttribute('aria-label',pass.placeholder);pass.hidden=true;
+   const remember=el('input'),rememberBox=el('label');remember.type='checkbox';remember.checked=rememberedCode();rememberBox.append(remember,el('span',' Bu özel cihazda hatırla'));rememberBox.hidden=true;
    msg.setAttribute('role','status');
    function paint(){
      result.replaceChildren();
@@ -193,6 +194,7 @@ const album=(()=>{
        const prompt=(explain?'Fotoğraftaki seramik eseri çark kullanmadan nasıl yaparım? Ölçeği bilinmiyorsa varsayımları belirt. Yaklaşık ölçü ve kil miktarı, zorluk, malzemeler, elle şekillendirme, numaralı yapım adımları, birleşim, çatlama ve kurutma riskleri ile sır önerilerini açıkla. Üretici etiketi olmadan pişirim derecesi verme.':'Fotoğraftan esinlenen, elde yapılabilen özgün bir alternatif öner. İlk 300 karakterde yalnızca yeni objenin biçimini, malzemesini, dokusunu ve rengini tarif et. Sonra nasıl yapılacağını anlat. Tercih yoksa organik, sade bir yorum seç.')+' Tercihlerim: '+r.note;
        msg.textContent='Hocan fotoğrafı inceliyor…';
        const data=await ask('/chat',{teacher:settings.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[{role:'user',text:prompt,image:await compact(r.image)}]},code);
+       if(pass.value){writeCode(code,remember.checked);rememberBox.hidden=true}
        if(typeof data.reply!=='string'||!data.reply.trim())throw Error('empty');
        if(explain||!r.alt){
          if(explain)r.recipe=data.reply;
@@ -211,7 +213,7 @@ const album=(()=>{
        if(p.isConnected)(r.alt&&!explain?result.lastElementChild:result).scrollIntoView({block:'start'});
      }catch(e){
        if(e.message==='conflict'){msg.textContent='Kayıt değişti. Listeye dönüp yeniden aç.'}
-       else if(e.message==='401'){pass.hidden=false;pass.focus();msg.textContent='Erişim kodunu girip yeniden dene.'}
+       else if(e.message==='401'){pass.hidden=false;rememberBox.hidden=false;pass.focus();msg.textContent='Erişim kodunu girip yeniden dene.'}
        else msg.textContent=saving?'Kaydedilemedi. Cihazdaki boş alanı kontrol et.':e.message==='429'?'Kullanım sınırına ulaştın. Kaydedilen içerikler korunuyor.':'İşlem tamamlanamadı. Bağlantını kontrol et.';
      }finally{busy.delete(id);lock(false)}
    }
@@ -220,7 +222,7 @@ const album=(()=>{
      if(busy.has(id)||!confirm('Bu ilhamı ve kayıtlı tariflerini bu cihazdan silmek istiyor musun?'))return;
      try{await transact('readwrite',s=>s.delete(id));await list()}catch{msg.textContent='Silinemedi.'}
    },'back');
-   p.append(picture(r.image,r.name),name,note,edit,el('p','Seçili hoca · '+teachers[settings.teacher][0]+'. Tarif ve uyarlama için fotoğraf ve notun yapay zekâya gönderilir. Uyarlama 1 sohbet ve 1 görsel denemesi kullanır.','muted'),pass,how,adapt,start,msg,result,remove);
+   p.append(picture(r.image,r.name),name,note,edit,el('p','Seçili hoca · '+teachers[settings.teacher][0]+'. Tarif ve uyarlama için fotoğraf ve notun yapay zekâya gönderilir. Uyarlama 1 sohbet ve 1 görsel denemesi kullanır.','muted'),pass,rememberBox,how,adapt,start,msg,result,remove);
    paint();
  }
  async function compact(src){

@@ -63,7 +63,7 @@ function studioFixture(){
  const node={tag,textContent,style:{},value:'',classList:{toggle(){}},append(){},setAttribute(){},replaceChildren(){},decode:async()=>{}};
  nodes.push(node);return node;
  }
- const context={requestAnimationFrame:fn=>fn(),el,panel:()=>el('div'),btn:(label,click)=>Object.assign(el('button',label),{click}),readCode:()=>code,CHAT_DEFAULT_ENDPOINT:'https://example.org',AbortController,setTimeout,clearTimeout,btoa,TextEncoder,fetch:async(url,opt)=>{requests.push([url,opt]);return Response.json({image:'/9j/2Q=='})}};
+ const context={requestAnimationFrame:fn=>fn(),el,panel:()=>el('div'),btn:(label,click)=>Object.assign(el('button',label),{click}),readCode:()=>code,rememberedCode:()=>false,writeCode(){},CHAT_DEFAULT_ENDPOINT:'https://example.org',AbortController,setTimeout,clearTimeout,btoa,TextEncoder,fetch:async(url,opt)=>{requests.push([url,opt]);return Response.json({image:'/9j/2Q=='})}};
  runInNewContext(source.slice(source.indexOf('function renderInspiration'),source.indexOf('function choose('))+';renderInspiration()',context);
  const button=nodes.find(n=>n.textContent==='Bir görsel oluştur');
  nodes.find(n=>n.tag==='textarea').value=data.detail;
@@ -247,8 +247,16 @@ for(const status of [200,429])test('Canım ben / Huzurluyum / vazo '+status,asyn
  const fn=name=>src.slice(src.indexOf('function '+name+'(')).split('\nfunction ')[0];
  runInNewContext([fn('followup').split('const CHAT_DEFAULT_ENDPOINT')[0],fn('prepare').split('\n')[0],fn('imageRequest'),fn('illustrationPlan'),fn('illustratedParts'),fn('showArtwork'),fn('vasePreview'),fn('renderChat'),"followup(0,'Huzurluyum')"].join('\n'),ctx);
  nodes.find(n=>n.textContent==='Sıra dışı bir vazo').click();
+ const formNode=nodes.find(n=>n.tag==='form');
+ const panelNode=nodes.find(n=>n.tag==='details');
+ assert.equal(panelNode.hidden,true);
  const submit=()=>nodes.filter(n=>n.tag==='form').at(-1).onsubmit({preventDefault(){}});
+ const authField=nodes.find(n=>n.type==='password');
+ authField.value='';
+ await submit();assert.equal(panelNode.hidden,false);assert.equal(requests.length,0);
+ authField.value=code;
  await submit();await new Promise(r=>setImmediate(r));
+ assert.equal(nodes.filter(n=>n.tag==='details').at(-1).hidden,true);
  assert.deepEqual(requests.map(r=>r[0]),[origin+'/chat',origin+'/image']);
  assert.equal(requests[1][1].mood,'Huzur');
  assert.match(requests[1][1].detail,/Benekli beyaz vazo/);
