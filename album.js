@@ -69,9 +69,8 @@ const album=(()=>{
  function picture(src,alt){
    const img=el('img','','book-photo');img.src=src;img.alt=alt;img.loading='lazy';return img;
  }
- function picker(label,accept,handle,camera=false){
+ function picker(label,accept,handle){
    const input=el('input');input.type='file';input.accept=accept;input.hidden=true;
-   if(camera)input.setAttribute('capture','environment');
    input.onchange=()=>{const file=input.files?.[0];input.value='';if(file)handle(file)};
    const b=btn(label,()=>input.click(),'secondary');const div=el('div');div.append(input,b);return div;
  }
@@ -133,7 +132,8 @@ const album=(()=>{
      }catch{status.textContent='Fotoğraf kaydedilemedi. 25 MB altı bir fotoğraf seç ve boş alanı kontrol et.'}
      finally{loading=false}
    }
-   tools.append(picker('Fotoğraf çek','image/*',take,true),picker('Galeriden seç','image/*',take));
+   tools.style.gridTemplateColumns='1fr';
+   tools.append(picker('Fotoğraf ekle','image/*',take));
    p.append(el('p','Beğendiğin eseri kaydet. Hocanla nasıl yapacağını keşfet.'),tools,status,grid,el('p','Yalnızca bu cihazdaki tarayıcıda saklanır. Tarayıcı verileri silinirse kayıtlar kaybolabilir. Düzenli yedek al.','muted'));backup(p);
    try{
      const rows=await all();
