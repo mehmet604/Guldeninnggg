@@ -223,7 +223,6 @@ function renderChat(){
   });
   p.append(log);
   for(const preview of s.previews||[])p.append(preview);
-  if(endpoint===CHAT_DEFAULT_ENDPOINT)p.append(el('p','Yeni tasarımlarda tarif ve görsel birlikte gelir. Her görsel 1 ücretli deneme kullanır (mesaj başına en fazla 3). İstersen “sadece metin” yaz.','muted'));
   const form=el('form','','chat-form'),draft=el('textarea');draft.rows=3;draft.maxLength=3000;draft.placeholder='Hocana bir şey sor…';draft.value=s.draft;draft.setAttribute('aria-label','Mesajın');draft.oninput=()=>s.draft=draft.value;
   const attachment=el('div','','attachment'),photo=el('img','','chat-photo');photo.alt='Gönderilecek eser';const remove=btn('Fotoğrafı kaldır',()=>{s.photo=null;paintPhoto()},'secondary');
   function paintPhoto(){attachment.hidden=!s.photo;if(s.photo)photo.src=s.photo;else photo.removeAttribute('src')}
