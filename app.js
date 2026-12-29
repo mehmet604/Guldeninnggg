@@ -253,9 +253,6 @@ function renderChat(){
     s.design=null;s.draft='';draft.value='';status.textContent='';
     p.insertBefore(preview,form);preview.scrollIntoView({block:'nearest'});
   }
-  if(endpoint===CHAT_DEFAULT_ENDPOINT){
-    const imageTools=el('div');imageTools.style.gridColumn='1 / -1';imageTools.style.order='6';form.append(imageTools);imageTools.append(btn('Görsel üret',draw,'secondary'),el('small','Tarifinden veya son konuşmadan üretir. Fotoğraf gönderilmez. Her üretim 1 ücretli deneme kullanır.','muted'));
-  }
   form.onsubmit=async e=>{
     e.preventDefault();if(s.busy||!endpoint)return;
     const message=draft.value.trim()||(s.photo?'Eserimi değerlendir.':'');if(!message)return;
@@ -273,7 +270,7 @@ function renderChat(){
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),outgoing]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});if(res.status===401)showLogin();const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);s.design=null;
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});if(res.status===401)showLogin();const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);codePanel.hidden=true;codePanel.open=false;s.design=null;
     const answer={role:'assistant',text:data.reply};
     if(design&&chatSession===s&&data.reply.trim()&&!/^(?:lütfen )?(?:önce )?fotoğraf.{0,50}(?:gönder|yükle)/i.test(data.reply)){
       s.art=data.reply;s.mood=design.mood;clearTimeout(timer);
