@@ -218,10 +218,12 @@ const album=(()=>{
      }finally{busy.delete(id);lock(false)}
    }
    const how=btn('Bunu nasıl yaparım?',()=>run('how'),'primary'),adapt=btn('Benim tarzıma uyarla',()=>run('adapt'),'choice'),start=btn('Hocamla çalışmaya başla',()=>run('start'),'choice'),edit=btn('Adı ve notu kaydet',()=>run('edit'),'secondary');
-   const remove=btn('Kaydı sil',async()=>{
-     if(busy.has(id)||!confirm('Bu ilhamı ve kayıtlı tariflerini bu cihazdan silmek istiyor musun?'))return;
-     try{await transact('readwrite',s=>s.delete(id));await list()}catch{msg.textContent='Silinemedi.'}
-   },'back');
+   const remove=btn('♥ İlham Aldıklarımdan kaldır',async()=>{
+     if(busy.has(id))return;
+     remove.disabled=true;
+     try{await transact('readwrite',store=>store.delete(id));await list('İlham Aldıklarımdan kaldırıldı.')}catch{msg.textContent='Kaldırılamadı. Tekrar deneyebilirsin.';remove.disabled=false}
+   },'choice');
+   remove.setAttribute('aria-label','Kalbe dokunarak İlham Aldıklarımdan kaldır');
    p.append(picture(r.image,r.name),name,note,edit,el('p','Seçili hoca · '+teachers[settings.teacher][0]+'. Tarif ve uyarlama için fotoğraf ve notun yapay zekâya gönderilir. Uyarlama 1 sohbet ve 1 görsel denemesi kullanır.','muted'),pass,rememberBox,how,adapt,start,msg,result,remove);
    paint();
  }
