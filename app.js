@@ -257,10 +257,26 @@ function renderChat(){
   const send=el('button',s.busy?'Hocan düşünüyor…':'Gönder','primary');send.type='submit';send.disabled=s.busy||!endpoint;
   file.onchange=async()=>{if(!file.files[0])return;send.disabled=true;try{s.photo=await resizePhoto(file.files[0]);paintPhoto();status.textContent='Fotoğraf hazır; yalnızca Gönder’e basınca AI servisine iletilecek.'}catch(e){status.textContent=e.message}finally{send.disabled=s.busy||!endpoint;file.value=''}};
   const access=el('input');access.type='password';access.autocomplete='off';access.placeholder='Kişisel erişim kodu';access.setAttribute('aria-label','Kişisel erişim kodu');access.value=readCode();
-  const codePanel=el('details');codePanel.className='code-panel';const codeSummary=el('summary',access.value?'🔒 Giriş kodunu değiştir':'🔒 Kişisel erişim kodunu gir');codePanel.append(codeSummary,access);const reveal=el('input');reveal.type='checkbox';reveal.onchange=()=>{access.type=reveal.checked?'text':'password'};const revealLabel=el('label',' Şifremi göster');revealLabel.prepend(reveal);revealLabel.className='muted';codePanel.append(revealLabel);const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';codePanel.append(rememberLabel);codePanel.hidden=true;
+  const codePanel=el('dialog');codePanel.className='code-panel';const codeSummary=el('h3','Atölyeye giriş');codePanel.append(codeSummary,access);const reveal=el('input');reveal.type='checkbox';reveal.onchange=()=>{access.type=reveal.checked?'text':'password'};const revealLabel=el('label',' Şifremi göster');revealLabel.prepend(reveal);revealLabel.className='muted';codePanel.append(revealLabel);const remember=el('input');remember.type='checkbox';remember.checked=rememberedCode();const rememberLabel=el('label',' Bu özel cihazda giriş kodumu hatırla');rememberLabel.prepend(remember);rememberLabel.className='muted';codePanel.append(rememberLabel);codePanel.style.cssText='width:min(90vw,390px);border:0;border-radius:20px;padding:22px;background:#fffaf1;color:#483326;margin:auto';
+  const notice=el('p','','muted'),confirmLogin=el('button','Giriş yap ve gönder','primary');
+  confirmLogin.type='submit';
+  const login=el('form');
+  login.append(...Array.from(codePanel.children),notice,confirmLogin,btn('Vazgeç',()=>codePanel.close(),'secondary'));
+  codePanel.append(login);
+  codePanel.setAttribute('aria-label','Atölyeye giriş');
+  function hideLogin(){if(codePanel.open)codePanel.close();access.type='password';reveal.checked=false}
+  codePanel.onclose=()=>{access.type='password';reveal.checked=false};
+  login.onsubmit=e=>{
+    e.preventDefault();
+    if(access.value.trim().length<24){notice.textContent='Kod eksik. Kişisel erişim kodunun tamamını gir.';access.focus();return}
+    hideLogin();form.requestSubmit();
+  };
   function showLogin(){
-    if(codePanel.hidden)form.append(codePanel);
-    codePanel.hidden=false;codePanel.open=true;access.focus?.();
+    if(!p.isConnected)return;
+    if(!codePanel.isConnected)p.append(codePanel);
+    notice.textContent=access.value.trim().length>=24?'Kod kabul edilmedi. Kontrol edip tekrar dene.':'Devam etmek için kişisel erişim kodunu gir.';
+    if(!codePanel.open)codePanel.showModal();
+    access.disabled=false;access.focus();
   }
   
   form.append(draft,attachment,file,fileLabel,send,status);p.append(form);
@@ -268,12 +284,12 @@ function renderChat(){
   if(!endpoint){status.textContent='Gerçek AI yanıtları için güvenli sunucu kurulumu gerekli. Henüz mesaj gönderilemez.';fallbackChat(s.draft,p)}
   function draw(){
     if(s.generating||s.busy){status.textContent='Devam eden işlem bitince tekrar deneyebilirsin.';return}
-    if(access.value.trim().length<24){showLogin();status.textContent='Kişisel erişim kodunu gir.';return}
+    if(access.value.trim().length<24){status.textContent='';showLogin();return}
     const request=draft.value.trim();
     const previous=s.messages.at(-1)?.text||'';
     const subject=request.replace(/(?:görsel(?:i|ini)?|gorsel(?:i|ini)?|resim|resmini)\s+(?:üret|uret|oluştur|olustur|yap|göster|goster)[.!?]*$/iu,'').trim();
     const detail=[subject.slice(0,200),previous.slice(0,previous.length>220&&s.art&&previous!==s.art?180:300),s.art===previous?'':s.art||s.messages.at(-2)?.text||''].filter(Boolean).join(' · ').slice(0,400)||'Özgün bir el yapımı seramik obje';
-    const preview=vasePreview({form:'',mood:s.design?.mood||s.mood||'Sürpriz'},detail,s,()=>access.value,ok=>{if(!ok)showLogin();else{writeCode(access.value.trim(),remember.checked);codePanel.hidden=true;codePanel.open=false}});
+    const preview=vasePreview({form:'',mood:s.design?.mood||s.mood||'Sürpriz'},detail,s,()=>access.value,ok=>{if(!ok)showLogin();else{writeCode(access.value.trim(),remember.checked);hideLogin()}});
     (s.previews??=[]).push(preview);
     if(subject)s.art=subject;
     s.design=null;s.draft='';draft.value='';status.textContent='';
@@ -282,7 +298,7 @@ function renderChat(){
   form.onsubmit=async e=>{
     e.preventDefault();if(s.busy||!endpoint)return;
     const message=draft.value.trim()||(s.photo?'Eserimi değerlendir.':'');if(!message)return;
-    const code=access.value.trim();if(code.length<24){showLogin();status.textContent='Kişisel erişim kodunu gir.';return}
+    const code=access.value.trim();if(code.length<24){status.textContent='';showLogin();return}
     if(endpoint===CHAT_DEFAULT_ENDPOINT&&imageRequest(message)&&!/(tasarla|tasarım öner|tarif.*görsel|görsel.*tarif)/i.test(message)){draw();return}
     const m={role:'user',text:message,...(s.photo?{image:s.photo}:{})};
     const selected=s.design&&message.includes(s.design.form)?s.design:null;
@@ -296,7 +312,7 @@ function renderChat(){
     const payload={teacher:s.teacher,mizah:settings.mizah,elestiri:settings.elestiri,samimiyet:settings.samimiyet,messages:[...s.messages.slice(-7).map(({role,text})=>({role,text})),outgoing]};
     s.busy=true;send.disabled=true;draft.disabled=true;file.disabled=true;remove.disabled=true;access.disabled=true;send.textContent='Hocan düşünüyor…';status.textContent='Yanıt hazırlanıyor…';
     const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),65000);
-    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});if(res.status===401)showLogin();const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);codePanel.hidden=true;codePanel.open=false;s.design=null;
+    try{const res=await fetch(endpoint+'/chat',{method:'POST',headers:{'Content-Type':'application/json','Authorization':/^[\x20-\x7e]+$/.test(code)?'Bearer '+code:'Gulden '+btoa(String.fromCharCode(...new TextEncoder().encode(code)))},body:JSON.stringify(payload),signal:ctrl.signal,credentials:'omit',cache:'no-store'});if(res.status===401)throw Error('Erişim kodu geçersiz.');const data=await res.json();if(!res.ok||typeof data.reply!=='string')throw Error(data.error||'Bağlantı kurulamadı.');writeCode(code,remember.checked);hideLogin();s.design=null;
     const answer={role:'assistant',text:data.reply};
     if(design&&chatSession===s&&data.reply.trim()&&!/^(?:lütfen )?(?:önce )?fotoğraf.{0,50}(?:gönder|yükle)/i.test(data.reply)){
       s.art=data.reply;s.mood=design.mood;clearTimeout(timer);
