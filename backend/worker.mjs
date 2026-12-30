@@ -24,7 +24,7 @@ export class UsageGate {
     const now=new Date().toISOString(),day=now.slice(0,10),month=now.slice(0,7);
     this.sql.exec('DELETE FROM counts WHERE period NOT IN (?, ?)',day,month);
     const count=k=>this.sql.exec('SELECT n FROM counts WHERE period = ?',k).toArray()[0]?.n||0;
-    if(count(day)>=(image?15:30)||count(month)>=(image?150:300))return new Response('limit',{status:429});
+    if(count(day)>=(image?50:30)||count(month)>=(image?300:300))return new Response('limit',{status:429});
     for(const k of [day,month])this.sql.exec('INSERT INTO counts (period,n) VALUES (?,1) ON CONFLICT(period) DO UPDATE SET n=n+1',k);
     return new Response('ok');
   }
