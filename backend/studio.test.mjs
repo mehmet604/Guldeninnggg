@@ -93,8 +93,8 @@ test('image provider errors use safe messages and never echo provider data',asyn
 
 test('concurrent image attempts cannot exceed daily allowance',async()=>{
  const {send}=setup();
- const results=await Promise.all(Array.from({length:20},()=>send()));
- assert.deepEqual(results.map(r=>r.status).sort(),[...Array(15).fill(200),...Array(5).fill(429)]);
+ const results=await Promise.all(Array.from({length:55},()=>send()));
+ assert.deepEqual(results.map(r=>r.status).sort(),[...Array(50).fill(200),...Array(5).fill(429)]);
 });
 
 test('quota storage failure stops before provider',async()=>{
