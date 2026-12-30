@@ -100,7 +100,7 @@ function renderInspiration(){
    }catch{notice.textContent='Üç fikir birlikte alınamadı. Tekrar deneyebilirsin.'}
    finally{clearTimeout(timer);ideas.disabled=false}
  },'primary');
- p.append(accessBox,ideas,notice,el('p','Her seferinde 1 sohbet ve 3 ücretli görsel denemesi kullanılır. Günde 15, ayda 150 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
+ p.append(accessBox,ideas,notice,el('p','Her seferinde 1 sohbet ve 3 ücretli görsel denemesi kullanılır. Günde 50, ayda 300 deneme. Başarısız servis istekleri de sayılır. Yeni üretimden önce görselini indir.','muted'),cards);
  const manual=el('div');
  const status=el('p','','muted'),output=el('div');
  const make=btn('Bir görsel oluştur',async()=>{
